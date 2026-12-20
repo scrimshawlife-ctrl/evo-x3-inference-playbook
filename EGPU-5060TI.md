@@ -120,6 +120,8 @@ Treat the **5060 Ti as ComfyUI's card** and the **8060S as the LLM's card**. Con
 3. **ComfyUI side**: pin its device with `CUDA_VISIBLE_DEVICES=0` (or the GPU UUID from `nvidia-smi -L`). It never sees the AMD iGPU, so it will use the 5060 Ti; `nvidia-smi` shows the VRAM.
 4. **They can run together** — LLM on the 8060S (128 GB unified, 256 GB/s) and ComfyUI on the 5060 Ti (16 GB, 448 GB/s) use separate memory pools; the shared bits are the OCuLink link and the CPU. Just don't use `--mode rpc` while ComfyUI is generating (the script blocks it for you).
 
+Models and launch settings for ComfyUI itself — and the scanner that cleans up the model sprawl across disks: **[COMFYUI.md](./COMFYUI.md)**.
+
 ## 4. The library's sm_120 / RTX 5070-class notes
 
 The Inference Techniques library has no "RTX 5060 Ti" tag; the nearest hardware tags are `RTX 5070` (12 GB, same sm_120 family) and `RTX 5070 Ti` / `RTX 5090`. The relevant entries:

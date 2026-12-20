@@ -2,6 +2,14 @@
 
 All notable changes to this playbook. Dates are UTC. Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [1.7.0] — 2026-12-20
+
+### Added
+- `COMFYUI.md` — ComfyUI on the RTX 5060 Ti 16 GB: cu130 launch with `CUDA_VISIBLE_DEVICES=0`, `--lowvram`/`--high-ram` notes, the **best models for 16 GB (Dec 2026)** table (Ming-Image-0.2-Design, FLUX 3 Image Klein, Qwen-Image-2.1, FLUX.2 klein 4B, Z-Image-Turbo, MOSS-Image, Fibo 2.0, Anima, SDXL/SD 1.5; what does *not* fit), Qwen-Image-2.1 int8 file list, and a shared-store `extra_model_paths.yaml` recipe.
+- `scripts/comfyui-models.py` — stdlib-only ComfyUI scanner: auto-discovers installs (`COMFYUI_DIR`, common paths, `extra_model_paths.yaml`, `--scan` roots), inventories by category, labels every file for the 16 GB card (`fits`/`tight`/`offload`/`too big`), groups model families, ranks the catalogue with `installed YES/no`, finds duplicate files (size + first/last-1 MiB md5), duplicate names and `.part` leftovers, and lists the best missing picks. `--json` report, `--comfyui-dirs`, `--vram`, `--top`.
+- `comfyui-models.json` — curated catalogue (14 models: licence, peak VRAM, download, 16 GB fit, rank, links).
+- `MODEL`/`README`/`EGPU` links; `make check` validates the catalogue and compiles the new script.
+
 ## [1.6.0] — 2026-12-20
 
 ### Added
