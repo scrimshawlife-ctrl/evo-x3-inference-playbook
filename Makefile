@@ -6,7 +6,9 @@ MODEL  ?= selfforge-35b
 
 check:
 	@bash -n scripts/preflight.sh scripts/verify_ollama.sh
-	@PYTHONDONTWRITEBYTECODE=1 $(PYTHON) -m py_compile scripts/bench_ollama.py scripts/query_lib.py
+	@PYTHONDONTWRITEBYTECODE=1 $(PYTHON) -m py_compile scripts/bench_ollama.py scripts/query_lib.py scripts/check_links.py
+	@PYTHONDONTWRITEBYTECODE=1 $(PYTHON) scripts/check_links.py
+	@PYTHONDONTWRITEBYTECODE=1 $(PYTHON) -c "import json; d=json.load(open('techniques.json')); assert len(d['techniques']) >= 30; print('techniques.json OK:', len(d['techniques']), 'entries')"
 	@echo "syntax OK"
 
 verify:

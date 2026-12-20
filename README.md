@@ -1,6 +1,6 @@
 # EVO-X3 × Inference Techniques — optimisation playbook
 
-**Prepared 2026-12-20 · v1.3.0** ([CHANGELOG](./CHANGELOG.md)). Scope: take the [Inference Techniques](https://inference-optimization.lxe.co/) library (lxe, 899 techniques) and apply it to a **GMKtec EVO-X3** (AMD Strix Halo, `gfx1151`).
+**Prepared 2026-12-20 · v1.4.0** ([CHANGELOG](./CHANGELOG.md)). Scope: take the [Inference Techniques](https://inference-optimization.lxe.co/) library (lxe, 899 techniques) and apply it to a **GMKtec EVO-X3** (AMD Strix Halo, `gfx1151`).
 
 > **Not yet run on the device.** The machine this was prepared on is a 2-vCPU Xeon VM with no GPU, so nothing below was benchmarked here. Every number is either *reported by the library* (cited by technique id + link) or marked as a command to run on the EVO-X3. Treat library numbers as hypotheses to verify, not as results you own.
 
@@ -221,7 +221,9 @@ scripts/
   preflight.sh           # read-only machine check (groups, gfx1151, GTT, tools)
   verify_ollama.sh       # is Ollama really on Vulkan/RADV and 100 % GPU?
   bench_ollama.py        # draft_num_predict sweep -> decode/prompt tok/s, TTFT, writes results.tsv
+  check_links.py         # markdown relative-link + #anchor check (run by make check / CI)
   query_lib.py           # search the Inference Techniques library by hardware/keyword
+.github/workflows/check.yml  # CI: make check on push/PR
 results.tsv              # benchmark ledger (header only until your first run)
 NOTICE.md                # sources, attribution, licensing notes
 LICENSE                  # MIT (this repo's docs and scripts)

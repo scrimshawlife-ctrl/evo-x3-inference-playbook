@@ -1,6 +1,6 @@
 # Playbook review & upgrade backlog
 
-**Review date:** 2026-12-20 · **Version reviewed:** 1.2.0 → **current:** 1.3.0
+**Review date:** 2026-12-20 · **Version reviewed:** 1.2.0 → **current:** 1.4.0
 
 This is the "what does the playbook itself need" list, separate from `UPGRADES.md` (hardware/software upgrades for the machine).
 
@@ -35,7 +35,7 @@ This is the "what does the playbook itself need" list, separate from `UPGRADES.m
 4. **eGPU check** (only if you buy the OCuLink R9700): one run of the bench with the card in a Strata peer config; record in `UPGRADES.md`.
 5. **Runtime A/B:** Unsloth 0.1.938 (Qwen4 +10 % on Strix Halo claim), AMD HIP EP 0.5.4 (62.3 tok/s @16K), llama.cpp b13547 — same prompt, same context; keep only what wins on your tasks.
 6. **Add per-model pages** (one markdown per model in `models/`), when more are tested.
-7. **Optional CI:** a GitHub Actions workflow running `make check` (shellcheck + py_compile) — 10 lines of YAML; needs the `workflow` scope to push, not added yet.
+7. ~~**Optional CI**~~ — **done in 1.4.0**: `.github/workflows/check.yml` runs `make check` on push/PR (needs the `workflow` scope on the token).
 8. **Watch-updates job:** a weekly reminder (cron) to run the §7 refresh commands — only if you want it automated.
 
 ## Not worth changing

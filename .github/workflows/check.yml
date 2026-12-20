@@ -1,0 +1,27 @@
+name: check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Repo checks (bash -n, py_compile, links, JSON, executable bits)
+        run: make check
+
+      - name: Shell scripts are executable
+        run: |
+          for f in scripts/*.sh scripts/*.py; do
+            test -x "$f" || { echo "not executable: $f"; exit 1; }
+          done
+          echo "executable bits OK"

@@ -2,6 +2,13 @@
 
 All notable changes to this playbook. Dates are UTC. Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [1.4.0] — 2026-12-20
+
+### Added
+- `.github/workflows/check.yml` — CI on push / PR / manual: runs `make check` and verifies the scripts keep their executable bits.
+- `scripts/check_links.py` — checks every relative markdown link and GitHub-style `#anchor` in the repo (no broken TOC anchors).
+- `make check` now also validates `techniques.json` and runs the link checker.
+
 ## [1.3.0] — 2026-12-20
 
 ### Added
