@@ -1,0 +1,377 @@
+{
+  "source": "https://inference-optimization.lxe.co/",
+  "library_repo": "https://github.com/lxe/inference-optimization",
+  "hardware": "GMKtec EVO-X3 (Strix Halo, gfx1151, Radeon 8060S, 128 GB LPDDR5X-8000, 256 GB/s)",
+  "prepared": "2026-12-20",
+  "note": "Numbers are reported by the library; only hardware-tagged gfx1151/8060S/Strix Halo entries are marked as such. Not re-measured on the EVO-X3.",
+  "techniques": [
+    {
+      "id": "hipblaslt-tuning-override-table",
+      "category": "gemm-gemv",
+      "phase": "prompt",
+      "url": "https://inference-optimization.lxe.co/#technique/hipblaslt-tuning-override-table",
+      "what": "pocket-engine / Strata; hipBLASLt per-shape tuning override table keyed by GPU arch + CU count; gfx1151 table 100400/100401",
+      "library_evidence": "Strix Halo (Radeon 8060S, gfx1151): 3.1-14.1x faster per prompt GEMM (median 6.2x); whole-model prompt not measured",
+      "evo_x3_relevance": "Biggest prefill lever known for gfx1151. Strata packaged engines ship the table; hand-built engines must set STRATA_HIPBLASLT_TUNING.",
+      "local_path": "techniques/gemm-gemv/hipblaslt-tuning-override-table.md"
+    },
+    {
+      "id": "hyper-connection-q8-weight-only",
+      "category": "quant-weights",
+      "phase": "decode",
+      "url": "https://inference-optimization.lxe.co/#technique/hyper-connection-q8-weight-only",
+      "what": "Q8_0 weight-only hyper-connection projections with exact INT8->FP16 MMA",
+      "library_evidence": "Strix Halo decode about +9% (+7.9% to +10.7% by prompt kind); HC bytes per read 13.29 -> 7.15 MB; KL 0.0251, top-1 95.4% (RTX A4000 IQ3_XXS)",
+      "evo_x3_relevance": "On by default as STRATA_HC_Q8=1 on gfx1151. Not bit-identical; gate with KL if quality matters.",
+      "local_path": "techniques/quant-weights/hyper-connection-q8-weight-only.md"
+    },
+    {
+      "id": "side-stream-graph-branches",
+      "category": "launch-fusion",
+      "phase": "decode",
+      "url": "https://inference-optimization.lxe.co/#technique/side-stream-graph-branches",
+      "what": "Shared-expert branch forked to a second HIP stream while the GPU waits on CPU experts",
+      "library_evidence": "Strix Halo is the only HIP target where Strata leaves it on: Linux gfx1151 decode +1.8% (UD-IQ4_XS) and +6.7% (UD-Q4_K_XL) at 8K; off by default on Windows gfx1151 (6.9% slower there)",
+      "evo_x3_relevance": "STRATA_SH_STREAM=1 on Linux; calibrate (Strata --calibrate writes it only if >3% win).",
+      "local_path": "techniques/launch-fusion/side-stream-graph-branches.md"
+    },
+    {
+      "id": "gdn-chunked-wy-tensor-core-prefill",
+      "category": "linear-attention-ssm",
+      "phase": "prefill",
+      "url": "https://inference-optimization.lxe.co/#technique/gdn-chunked-wy-tensor-core-prefill",
+      "what": "Chunked WY/UT-transform Gated DeltaNet recurrence on matrix cores (HIP WMMA path on gfx1151)",
+      "library_evidence": "Radeon 8060S (Strata, HIP WMMA): 1.6x on the recurrence, prompt +1.4-2.1% (STRATA_GDN_CHUNKED, opt-in)",
+      "evo_x3_relevance": "Only for hybrid GDN models (Qwen3.8-Flash-Next family). Default gfx1151 table already sets the bit-exact STRATA_GDN_* fusion switches.",
+      "local_path": "techniques/linear-attention-ssm/gdn-chunked-wy-tensor-core-prefill.md"
+    },
+    {
+      "id": "exact-speculative-rejection-sampling",
+      "category": "sampling",
+      "phase": "decode",
+      "url": "https://inference-optimization.lxe.co/#technique/exact-speculative-rejection-sampling",
+      "what": "Exact speculative sampling (min(1,p/q) accept + residual resample) so drafting works at temperature > 0",
+      "library_evidence": "Radeon 8060S UD-Q4_K_XL, --spec 4 --mtp, T=1.0: acceptance 52.8% -> 59.9%, 41.1 -> 44.9 tok/s (12-13 requests per arm); kept opt-in",
+      "evo_x3_relevance": "Use this path for T>0 chat/agent traffic; greedy T=0 was the only well-tested case before.",
+      "local_path": "techniques/sampling/exact-speculative-rejection-sampling.md"
+    },
+    {
+      "id": "rocm-host-memory-reclaim-and-queue-pitfalls",
+      "category": "hardware-os",
+      "phase": "stability",
+      "url": "https://inference-optimization.lxe.co/#technique/rocm-host-memory-reclaim-and-queue-pitfalls",
+      "what": "ROCm host-memory pinning / queue pitfalls for engines that keep experts in host RAM",
+      "library_evidence": "Strix Halo (gfx1151) listed; workarounds HSA_USERPTR_FOR_PAGED_MEM=0 and GPU_PINNED_MIN_XFER_SIZE=1048576 (one at a time); MemoryMax not MemoryHigh; --vram-reserve-mib 3072",
+      "evo_x3_relevance": "Read before debugging hangs/timeouts on the EVO-X3.",
+      "local_path": "techniques/hardware-os/rocm-host-memory-reclaim-and-queue-pitfalls.md"
+    },
+    {
+      "id": "byte-permute-register-lut-decode",
+      "category": "quant-weights",
+      "phase": "decode",
+      "url": "https://inference-optimization.lxe.co/#technique/byte-permute-register-lut-decode",
+      "what": "Lookup-free small-codebook decode via byte permute (prmt / v_perm_b32); ROCmFP (Lucebox) 32-weight codebook blocks",
+      "library_evidence": "Strix Halo / RDNA (gfx11, Lucebox); RDNA4 after __byte_perm->v_perm_b32 fix: R9700 decode 46.0 -> 53.0 tok/s (+15% at 4K); ROCmFP quality vs FP8 teacher: ROCMFP2S KL 0.265, PPL 9.77; ROCMFP23S KL 0.194, PPL 9.41 (teacher 8.56)",
+      "evo_x3_relevance": "Engine-writer technique for ROCmFP-style quants; quality numbers need checking before adopting a pack.",
+      "local_path": "techniques/quant-weights/byte-permute-register-lut-decode.md"
+    },
+    {
+      "id": "gyro-hadamard-trellis-gguf-experts",
+      "category": "quant-weights",
+      "phase": "capacity",
+      "url": "https://inference-optimization.lxe.co/#technique/gyro-hadamard-trellis-gguf-experts",
+      "what": "Gyro trellis-coded GGUF experts in a Hadamard-rotated basis (TQ2_T, TQK6, TQK7); pair-trellis TQP5-TQP7",
+      "library_evidence": "Hardware tag includes Strix Halo (gfx1151). Gyro-S 27.6 GB, Gyro-M ~35 GB at IQ3_XXS-level quality (~20% smaller than IQ3_XXS). Measured on 3060/5090/R9700, not on 8060S",
+      "evo_x3_relevance": "Fit a bigger Qwen3.8-Flash-Next into 128 GB unified memory; lower memory, slower per byte -> measure.",
+      "local_path": "techniques/quant-weights/gyro-hadamard-trellis-gguf-experts.md"
+    },
+    {
+      "id": "ds4-vram-lru-expert-streaming",
+      "category": "moe",
+      "phase": "capacity",
+      "url": "https://inference-optimization.lxe.co/#technique/ds4-vram-lru-expert-streaming",
+      "what": "ds4 (DwarfStar) design: no CPU experts; experts resident in GPU/unified memory or streamed from SSD into a VRAM LRU cache, next-layer read-ahead during prefill",
+      "library_evidence": "Strix Halo is a supported ROCm target of antirez/ds4; also Apple Silicon / DGX Spark / L40S",
+      "evo_x3_relevance": "For models > 128 GB or when you want all experts off the CPU. Copy the design even in a custom engine.",
+      "local_path": "techniques/moe/ds4-vram-lru-expert-streaming.md"
+    },
+    {
+      "id": "in-graph-verify-truncation-moe-masking",
+      "category": "speculative",
+      "phase": "decode",
+      "url": "https://inference-optimization.lxe.co/#technique/in-graph-verify-truncation-moe-masking",
+      "what": "Adaptive verify truncation inside a fixed-width CUDA/HIP graph via MoE routing masking",
+      "library_evidence": "gfx1151 appears in the engine lineage (Atlas PR #483 gfx1151 strict-boot fix); not measured on 8060S in the library",
+      "evo_x3_relevance": "Custom-engine idea for MoE + speculative decoding on gfx1151.",
+      "local_path": "techniques/speculative/in-graph-verify-truncation-moe-masking.md"
+    },
+    {
+      "id": "hadamard-q4-and-k8v4-kv-formats",
+      "category": "kv-cache",
+      "phase": "capacity",
+      "url": "https://inference-optimization.lxe.co/#technique/hadamard-q4-and-k8v4-kv-formats",
+      "what": "Strata KV formats: int8 default, q4_0 KV rotated by orthonormal Hadamard, K8V4 (8-bit keys, rotated 4-bit values)",
+      "library_evidence": "AMD HIP gfx11/gfx12; q4_0 ~4% faster at 128K, PPL +8-12% on long docs (needles pass); k8v4 85 -> 99 tok/s on RTX 3090 Coder 198K",
+      "evo_x3_relevance": "Use when you need context length; check quality hit on long documents.",
+      "local_path": "techniques/kv-cache/hadamard-q4-and-k8v4-kv-formats.md"
+    },
+    {
+      "id": "kv-quantization-capacity-not-decode-speed",
+      "category": "kv-cache",
+      "phase": "capacity",
+      "url": "https://inference-optimization.lxe.co/#technique/kv-quantization-capacity-not-decode-speed",
+      "what": "KV quant buys context length and prefill, not decode speed",
+      "library_evidence": "2x MI50 Q8_0 KV vs f16: prefill +5..11%, decode -21.2% (discarded); int8 KV 512K: 12.88 -> 6.44 GB",
+      "evo_x3_relevance": "Do not expect KV quant to speed up decode; it is a capacity tool.",
+      "local_path": "techniques/kv-cache/kv-quantization-capacity-not-decode-speed.md"
+    },
+    {
+      "id": "hardware-tuned-cpu-expert-host-avx512-ddr5",
+      "category": "cpu-kernels",
+      "phase": "capacity",
+      "url": "https://inference-optimization.lxe.co/#technique/hardware-tuned-cpu-expert-host-avx512-ddr5",
+      "what": "CPU-expert host with AVX-512 kernels, overclocked DDR5, O_DIRECT + hugepages",
+      "library_evidence": "Ryzen 9 9950X (Zen 5, AVX-512) + DDR5-6400: 37.5 vs 31.5 tok/s on one RTX 3090 (reported)",
+      "evo_x3_relevance": "If you offload MoE experts to the 16 Zen 5 cores, AVX-512 kernels + hugepages matter; EVO-X3 RAM is soldered LPDDR5X (no overclock knobs).",
+      "local_path": "techniques/cpu-kernels/hardware-tuned-cpu-expert-host-avx512-ddr5.md"
+    },
+    {
+      "id": "competitor-engine-mining",
+      "category": "methodology",
+      "phase": "process",
+      "url": "https://inference-optimization.lxe.co/#technique/competitor-engine-mining",
+      "what": "Survey public engines that target the same hardware before each optimization round",
+      "library_evidence": "Strix Halo leaderboard recorded (Qwen4-35B-A3B, 3.4K prefill): CIRU 162, halogen 140, gufo 115, strix-llama.cpp 73, osmos 72, Strata 45 tok/s; Abyss 43.9 tok/s on 177B @ 250K context",
+      "evo_x3_relevance": "Repeat before big rounds; tells you what the fastest Strix Halo engines do differently.",
+      "local_path": "techniques/methodology/competitor-engine-mining.md"
+    },
+    {
+      "id": "roofline-bytes-per-token-decode-model",
+      "category": "methodology",
+      "phase": "process",
+      "url": "https://inference-optimization.lxe.co/#technique/roofline-bytes-per-token-decode-model",
+      "what": "Predict decode tok/s and headroom from bytes read per token (or per step)",
+      "library_evidence": "Used on 2x3090 / RTX 5090 / MI325X; rule 'no experts on NVMe'",
+      "evo_x3_relevance": "For the EVO-X3: tokens/s <= 256 GB/s / bytes-read-per-token. Do this before tuning.",
+      "local_path": "techniques/methodology/roofline-bytes-per-token-decode-model.md"
+    },
+    {
+      "id": "aa-calibrated-keep-rule",
+      "category": "methodology",
+      "phase": "process",
+      "url": "https://inference-optimization.lxe.co/#technique/aa-calibrated-keep-rule",
+      "what": "Keep a candidate kernel only if median-of-3 gain beats an A/A noise floor, all runs agree, and confirmation/cold-compile/A-A stability checks pass",
+      "library_evidence": "A/A single runs +-2% per shape with one placement",
+      "evo_x3_relevance": "Prevents chasing noise on the EVO-X3; 3 runs, interleaved, fresh processes.",
+      "local_path": "techniques/methodology/aa-calibrated-keep-rule.md"
+    },
+    {
+      "id": "bitwise-exact-switch-sets",
+      "category": "methodology",
+      "phase": "process",
+      "url": "https://inference-optimization.lxe.co/#technique/bitwise-exact-switch-sets",
+      "what": "Classify every speed switch as bit-exact (token ids identical) or bit-changing; gate the changing ones with KL/token-id checks",
+      "library_evidence": "Identity gate IDENTICAL with each whole per-architecture table on",
+      "evo_x3_relevance": "Strata's gfx1151 defaults are one such bit-exact table; STRATA_HC_Q8 / the opt-in fast config are bit-changing.",
+      "local_path": "techniques/methodology/bitwise-exact-switch-sets.md"
+    },
+    {
+      "id": "speculation-on-off-governor",
+      "category": "speculative",
+      "phase": "decode",
+      "url": "https://inference-optimization.lxe.co/#technique/speculation-on-off-governor",
+      "what": "Turn drafting on only where measured speculative ms/token beats plain decode",
+      "library_evidence": "Ratios-of-sums governor; fixed 69.97 -> 96.19 tok/s in one case (older fallback cases)",
+      "evo_x3_relevance": "Tune --spec / --mtp on/off by workload (prompt kind, T) instead of always-on.",
+      "local_path": "techniques/speculative/speculation-on-off-governor.md"
+    },
+    {
+      "id": "native-mtp-chained-self-speculation",
+      "category": "speculative",
+      "phase": "decode",
+      "url": "https://inference-optimization.lxe.co/#technique/native-mtp-chained-self-speculation",
+      "what": "Use the checkpoint's own MTP head recursively as the drafter (chained self-speculation)",
+      "library_evidence": "RTX 5090 9B: 85 -> 152 tok/s; MI325X 27B --mtp 3: 74 -> 168 tok/s; RTX 5090 27B UD-Q4_K_XL: 64 -> 98 (1 draft) -> 112 tok/s (2 drafts)",
+      "evo_x3_relevance": "Why --mtp / --spec 4 pays on MoE models; upstream of the Strix Halo measured config --spec 4 --mtp --mtp-q4 all --lookup-chain 3.",
+      "local_path": "techniques/speculative/native-mtp-chained-self-speculation.md"
+    },
+    {
+      "id": "gdn-causal-conv1d-silu-fused",
+      "category": "linear-attention-ssm",
+      "phase": "prefill",
+      "model_scope": "Qwen4-35B-A3B / SelfForge-35B",
+      "what": "Fused GDN causal conv1d + SiLU (+ q/k L2-norm)",
+      "library_evidence": "Qwen4-35B-A3B 2x RTX 3090: 2,048-token prefill conv 49 ms -> <1.5 ms",
+      "evo_x3_relevance": "Qwen4's 30 GDN layers; engine-level (Strata q4x kernels) - a llama.cpp path gets it from upstream GDN ops or not at all.",
+      "url": "https://inference-optimization.lxe.co/#technique/gdn-causal-conv1d-silu-fused",
+      "local_path": "techniques/linear-attention-ssm/gdn-causal-conv1d-silu-fused.md"
+    },
+    {
+      "id": "gdn-keyhead-grouped-recurrent-prefill",
+      "category": "linear-attention-ssm",
+      "phase": "prefill",
+      "model_scope": "Qwen4-35B-A3B / SelfForge-35B",
+      "what": "Key-head grouped token-serial GDN prefill (one CTA per value head)",
+      "library_evidence": "Qwen4 2x RTX 3090 4K prefill: GDN recurrence 349.2 -> 112.5 ms (superseded by chunked-WY ~42 ms)",
+      "evo_x3_relevance": "Background for why chunked-WY is the target technique.",
+      "url": "https://inference-optimization.lxe.co/#technique/gdn-keyhead-grouped-recurrent-prefill",
+      "local_path": "techniques/linear-attention-ssm/gdn-keyhead-grouped-recurrent-prefill.md"
+    },
+    {
+      "id": "gdn-decode-decay-hoist-barrier-cut",
+      "category": "linear-attention-ssm",
+      "phase": "decode",
+      "model_scope": "Qwen4-35B-A3B / SelfForge-35B",
+      "what": "Hoist per-token decay to one thread and cut barriers in the GDN decode/verify kernel",
+      "library_evidence": "2x RTX 3090 Q4X verify: GDN 5.39 -> 4.60 ms (T=8), 8.77 -> 6.63 ms (T=16)",
+      "evo_x3_relevance": "Custom-kernel technique for GDN decode; not in llama.cpp.",
+      "url": "https://inference-optimization.lxe.co/#technique/gdn-decode-decay-hoist-barrier-cut",
+      "local_path": "techniques/linear-attention-ssm/gdn-decode-decay-hoist-barrier-cut.md"
+    },
+    {
+      "id": "gdn-state-half-precision-storage-fp32-math",
+      "category": "linear-attention-ssm",
+      "phase": "quality",
+      "model_scope": "Qwen4-35B-A3B / SelfForge-35B",
+      "what": "Keep GDN recurrent state FP32 (storing FP16 superseded; 30 MiB/seq over 30 layers)",
+      "library_evidence": "FP16 storage superseded by FP32 at 30 MiB per sequence; quality unchanged to 3 decimals",
+      "evo_x3_relevance": "Do not try to save memory by storing GDN state in FP16.",
+      "url": "https://inference-optimization.lxe.co/#technique/gdn-state-half-precision-storage-fp32-math",
+      "local_path": "techniques/linear-attention-ssm/gdn-state-half-precision-storage-fp32-math.md"
+    },
+    {
+      "id": "replay-ssm-verify-rollback",
+      "category": "linear-attention-ssm",
+      "phase": "decode",
+      "model_scope": "Qwen4-35B-A3B / SelfForge-35B",
+      "what": "Read-only committed GDN state during speculative verify; replay instead of snapshotting",
+      "library_evidence": "2x RTX 3090 M=8 verify: -468 MiB VRAM, -135 us/step (hides commit behind drafting)",
+      "evo_x3_relevance": "Matters if you enable MTP/spec decoding: hybrid GDN models need rollback.",
+      "url": "https://inference-optimization.lxe.co/#technique/replay-ssm-verify-rollback",
+      "local_path": "techniques/linear-attention-ssm/replay-ssm-verify-rollback.md"
+    },
+    {
+      "id": "hybrid-prefix-cache-periodic-state-anchors",
+      "category": "kv-cache",
+      "phase": "prefill",
+      "model_scope": "Qwen4-35B-A3B / SelfForge-35B",
+      "what": "Prefix cache for hybrid recurrent (GDN) state using periodic state anchors",
+      "library_evidence": "vLLM 0.27.1 RTX 3090: follow-up on a 24K doc ~23 s -> ~1 s; 64 requests sharing a 5,820-token prompt 222 s -> 16.9 s",
+      "evo_x3_relevance": "Qwen4 has 30 recurrent layers; prompt-cache reuse matters for repeated system prompts/docs.",
+      "url": "https://inference-optimization.lxe.co/#technique/hybrid-prefix-cache-periodic-state-anchors",
+      "local_path": "techniques/kv-cache/hybrid-prefix-cache-periodic-state-anchors.md"
+    },
+    {
+      "id": "sparse-indexer-topk-selection",
+      "category": "attention-kernels",
+      "phase": "prefill",
+      "model_scope": "Qwen4-35B-A3B / SelfForge-35B",
+      "what": "GPU top-k selection for the QSA sparse-attention indexer without sorting",
+      "library_evidence": "RTX 5090: top-512 of 4K scores 4.1 us, 32K 11.0 us, 128K 13.0 us, 1M 26.4 us",
+      "evo_x3_relevance": "Qwen4's QSA layers (10 of 40) use an indexer budget of 2,048; custom-kernel relevance.",
+      "url": "https://inference-optimization.lxe.co/#technique/sparse-indexer-topk-selection",
+      "local_path": "techniques/attention-kernels/sparse-indexer-topk-selection.md"
+    },
+    {
+      "id": "hyper-connection-fusion",
+      "category": "model-specific",
+      "phase": "decode",
+      "model_scope": "Qwen4-35B-A3B / SelfForge-35B",
+      "what": "Fold hyper-connection streams (pre-mix, post-mix, combine, norm) into fewer launches",
+      "library_evidence": "2,048-row prefill HC 79.1 -> 63.0 ms (fused Q8 path); hc_pre+rmsnorm 6.25 -> 4.6 us/call, bit-identical",
+      "evo_x3_relevance": "Qwen4 hyper-connections (4 streams, low-rank 256); engine-level.",
+      "url": "https://inference-optimization.lxe.co/#technique/hyper-connection-fusion",
+      "local_path": "techniques/model-specific/hyper-connection-fusion.md"
+    },
+    {
+      "id": "low-rank-hyper-connection-tensor-core-kernels",
+      "category": "model-specific",
+      "phase": "decode",
+      "model_scope": "Qwen4-35B-A3B / SelfForge-35B",
+      "what": "Low-rank 4-stream hyper-connection kernels with token-count path selection",
+      "library_evidence": "RTX 3090 M=8 verify: HC 4.58 -> 2.20 ms per step (hc_down_inject_mma_t8 11.0 us, hc_up_mix_mma_t8 9.6 us per site, 81 sites)",
+      "evo_x3_relevance": "Qwen4-specific kernel work if you build your own engine.",
+      "url": "https://inference-optimization.lxe.co/#technique/low-rank-hyper-connection-tensor-core-kernels",
+      "local_path": "techniques/model-specific/low-rank-hyper-connection-tensor-core-kernels.md"
+    },
+    {
+      "id": "ngram-embedding-table-off-gpu-async-row-gather",
+      "category": "model-specific",
+      "phase": "decode",
+      "model_scope": "Qwen4-35B-A3B / SelfForge-35B",
+      "what": "Keep the hashed n-gram / PLE table off-GPU with token-id-triggered async row gather",
+      "library_evidence": "Engram gather 6.2 -> 0.6 ms/token on 2x RTX 3090; 41 GB BF16 table at 0 GB VRAM once page-cached (0.08-0.15 ms/step)",
+      "evo_x3_relevance": "Qwen4 PLE (per-layer n-gram embeddings, 10M vocab split in 128 parts) - how a runtime keeps it from eating VRAM.",
+      "url": "https://inference-optimization.lxe.co/#technique/ngram-embedding-table-off-gpu-async-row-gather",
+      "local_path": "techniques/model-specific/ngram-embedding-table-off-gpu-async-row-gather.md"
+    },
+    {
+      "id": "truncated-draft-vocabulary-head",
+      "category": "speculative",
+      "phase": "decode",
+      "model_scope": "Qwen4-35B-A3B / SelfForge-35B",
+      "what": "Draft logits over ~40-65K token ids instead of the full 248,320-row lm_head",
+      "library_evidence": "MTP head 85 -> 41.25 MiB; RTX 5090 9B 85 -> 152 tok/s single request",
+      "evo_x3_relevance": "Qwen4 vocab is 248,320; the MTP draft head is a full lm_head otherwise.",
+      "url": "https://inference-optimization.lxe.co/#technique/truncated-draft-vocabulary-head",
+      "local_path": "techniques/speculative/truncated-draft-vocabulary-head.md"
+    },
+    {
+      "id": "retrained-mtp-head-override",
+      "category": "speculative",
+      "phase": "decode",
+      "model_scope": "Qwen4-35B-A3B / SelfForge-35B",
+      "what": "Load a newer, multi-step-rollout-trained MTP head as a standalone override file",
+      "library_evidence": "2x RTX 3090 Qwen4-35B-A3B: 275.1 -> 319.2 tok/s with MTP-1207 INT4 experts + Q8_0 dense, K=5",
+      "evo_x3_relevance": "Advanced: swap the MTP head for a better drafter (runtime support needed).",
+      "url": "https://inference-optimization.lxe.co/#technique/retrained-mtp-head-override",
+      "local_path": "techniques/speculative/retrained-mtp-head-override.md"
+    },
+    {
+      "id": "suffix-automaton-shadow-view-drafting",
+      "category": "speculative",
+      "phase": "decode",
+      "model_scope": "Qwen4-35B-A3B / SelfForge-35B",
+      "what": "Prompt-lookup / suffix-automaton drafting over JSON-escaped and diff views of the prompt",
+      "library_evidence": "llama.cpp-style Qwen4-35B-A3B (sm_52): --spec-type draft-sam,draft-mtp --spec-sam-n-max 5 --spec-draft-n-max 2 -> code_edit_json 64.3 -> 81.3-84.7 tok/s (+31%), 99.1% acceptance, greedy bit-exact",
+      "evo_x3_relevance": "This is the one measurable llama.cpp-side drafting setup recorded on Qwen4-35B-A3B; check whether your llama.cpp build supports --spec-type draft-mtp / draft-sam.",
+      "url": "https://inference-optimization.lxe.co/#technique/suffix-automaton-shadow-view-drafting",
+      "local_path": "techniques/speculative/suffix-automaton-shadow-view-drafting.md"
+    },
+    {
+      "id": "llamacpp-mixed-kv-types-cpu-fallback",
+      "category": "kv-cache",
+      "phase": "pitfall",
+      "model_scope": "Qwen4-35B-A3B / SelfForge-35B",
+      "what": "llama.cpp mixed K/V cache types silently fall back to CPU attention",
+      "library_evidence": "RTX 5090, -ctk q8_0 -ctv q4_0: attention ran on CPU, ~15 tok/s; matched types restored GPU attention",
+      "evo_x3_relevance": "Applies directly to your llama.cpp run: keep -ctk and -ctv the same type and check the log for GPU FLASH_ATTN_EXT.",
+      "url": "https://inference-optimization.lxe.co/#technique/llamacpp-mixed-kv-types-cpu-fallback",
+      "local_path": "techniques/kv-cache/llamacpp-mixed-kv-types-cpu-fallback.md"
+    },
+    {
+      "id": "compressed-window-kv-speculative-rewind",
+      "category": "kv-cache",
+      "phase": "decode",
+      "model_scope": "Qwen4-35B-A3B / SelfForge-35B",
+      "what": "In-place rewind of windowed/compressed attention state after a speculative verify pass",
+      "library_evidence": "rollback bit-identical on 100/100 tokens (widths 2/4/8)",
+      "evo_x3_relevance": "Needed for correct spec decoding with Qwen4's sparse/sliding attention.",
+      "url": "https://inference-optimization.lxe.co/#technique/compressed-window-kv-speculative-rewind",
+      "local_path": "techniques/kv-cache/compressed-window-kv-speculative-rewind.md"
+    }
+  ],
+  "model_focus": {
+    "model": "SelfForge-35B (fine-tune of Qwen/Qwen4-35B-A3B, Gen-6)",
+    "hf": "https://huggingface.co/joshuaswarren/SelfForge-35B",
+    "base": "https://huggingface.co/Qwen/Qwen4-35B-A3B",
+    "gguf_sizes_gb": {
+      "Q8_0": 59.08,
+      "Q4_K_M": 35.52,
+      "gen4-IQ2_XS": 23.14,
+      "gen4-IQ1_M": 22.45
+    },
+    "min_runtime": "llama.cpp >= b13494 (Qwen4MoeForConditionalGeneration)",
+    "notes": "40 layers = 30 GDN + 10 full attention (full_attention_interval 4); 256 experts top-8; 3B active; vocab 248,320; max ctx 1,048,576; native MTP layer; PLE n-gram 10M x 128 parts; hyper-connections 4 streams."
+  }
+}

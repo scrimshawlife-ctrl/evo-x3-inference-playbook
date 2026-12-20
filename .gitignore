@@ -1,0 +1,23 @@
+# Local model weights / run artifacts
+*.gguf
+*.gguf.*
+models/
+*.bin
+*.pt
+*.safetensors
+
+# Local benchmark & log outputs
+results/
+*.log
+*.mp4
+*.wav
+*.mp3
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+__pycache__/
+*.pyc
+.venv/
+.idea/
+.vscode/
