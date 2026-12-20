@@ -1,5 +1,7 @@
 # Upgrade research — EVO-X3 / SelfForge-35B / Ollama + Vulkan
 
+> **Update (2026-12-20):** the eGPU is now in the box — an **RTX 5060 Ti 16 GB on OCuLink**. The dual-GPU plan is in [EGPU-5060TI.md](./EGPU-5060TI.md); the eGPU rows below are kept as background/comparison (an AMD R9700 is no longer a purchase to consider).
+
 **As of 2026-12-20.** What can be upgraded on this EVO-X3, what it would buy you, and what is out there in software. Numbers are community/AMD/library-reported and cited; nothing here was benchmarked on this unit.
 
 ---

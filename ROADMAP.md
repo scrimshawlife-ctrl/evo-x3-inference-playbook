@@ -1,6 +1,6 @@
 # Playbook review & upgrade backlog
 
-**Review date:** 2026-12-20 · **Version reviewed:** 1.2.0 → **current:** 1.4.1
+**Review date:** 2026-12-20 · **Version reviewed:** 1.2.0 → **current:** 1.5.0
 
 This is the "what does the playbook itself need" list, separate from `UPGRADES.md` (hardware/software upgrades for the machine).
 
@@ -32,7 +32,7 @@ This is the "what does the playbook itself need" list, separate from `UPGRADES.m
    Then update `MODEL-selfforge-35b.md` §3.4 and §5 with your own medians (keep the community row alongside).
 2. **Sweep depth + context:** `--drafts 0,1,2,3` at `--num-ctx 4096` and `32768`; add the numbers. (~5 min each.)
 3. **Q4_K_M vs Q8_0 head-to-head** (Q8_0 needs the GTT raised past ~64 GB): accuracy on one coding task + decode tok/s. `.pdf`-style outcome table in the file.
-4. **eGPU check** (only if you buy the OCuLink R9700): one run of the bench with the card in a Strata peer config; record in `UPGRADES.md`.
+4. **eGPU (in the box now: RTX 5060 Ti 16 GB on OCuLink)** — follow [EGPU-5060TI.md](./EGPU-5060TI.md): (a) run llama.cpp RPC forward split on SelfForge-35B (`-ts 1,3` / `1,2`, q8 KV) vs the iGPU-only baseline, record in `results.tsv`; (b) run a 16 GB-fit reference model (e.g. Qwen3.6-27B Q4_K_M) to see the card's own 448 GB/s; (c) decide Ollama-on-CUDA vs Ollama-on-Vulkan device pinning.
 5. **Runtime A/B:** Unsloth 0.1.938 (Qwen4 +10 % on Strix Halo claim), AMD HIP EP 0.5.4 (62.3 tok/s @16K), llama.cpp b13547 — same prompt, same context; keep only what wins on your tasks.
 6. **Add per-model pages** (one markdown per model in `models/`), when more are tested.
 7. ~~**Optional CI**~~ — **done in 1.4.0, green in 1.4.1**: `.github/workflows/check.yml` runs `make check` + executable-bit check on push/PR; first hosted run passed after the repo was made public (run [50631965020](https://github.com/scrimshawlife-ctrl/evo-x3-inference-playbook/actions/runs/50631965020), badge in README). Note: the earlier private-repo runs never started — GitHub account billing annotation (Actions minutes); public repos get free standard minutes.

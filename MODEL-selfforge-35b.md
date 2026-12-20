@@ -115,6 +115,10 @@ Also from the same test set:
 - **Batch for long documents** — on llama.cpp, `-b 2048 -ub 2048` cut a fresh 32K document's first-token wait from 46 s to 27.6 s; check your Ollama build's batch parameters before expecting the same.
 - **MTP depth >2 / new MTP files**: the Dec 7 Qwen MTP file gave ~5% on llama.cpp and Ollama's tag did not change; on Ollama just sweep `draft_num_predict` 0/1/2 on your own prompts.
 
+### 3.4b eGPU in the box: RTX 5060 Ti 16 GB on OCuLink
+
+Ollama runs one device per model, so the 35.5 GB Q4_K_M stays on the 8060S as above. To use the 5060 Ti as well, the measured path is **llama.cpp RPC** across both GPUs — see [EGPU-5060TI.md](./EGPU-5060TI.md). For this model start at `-ts 1,3` or `1,2` (the 16 GB card cannot hold a 50/50 share of 35.5 GB) and compare against the iGPU-only baseline; a model that fits in 16 GB (e.g. Qwen3.6-27B Q4_K_M) is the card's best case (502 prompt / 24.2 decode tok/s reported).
+
 ### 3.5 If you also want the llama.cpp route (`llama-server`)
 
 The model card's own quickstart is llama.cpp; it needs **≥ b13494** for `Qwen4MoeForConditionalGeneration` (b13023 or newer also carries Qwen4 MTP hidden-norm and Vulkan vision fixes if you want the newest). On Vulkan use `llama-server -m SelfForge-35B-Gen6-Q4_K_M.gguf --alias selfforge-35b -ngl 99 -fa on --jinja --ctx-size 131072 --port 8080`. Keep `-ctk`/`-ctv` matched (mixed types silently fall back to CPU attention — library `llamacpp-mixed-kv-types-cpu-fallback`, ~15 tok/s) and keep KV at f16 (same `////` finding as above). MTP needs a build that exposes `--spec-type draft-mtp` (or the Unsloth built-in head); the library's measured llama.cpp-style flags on Qwen4-35B-A3B were `--spec-type draft-sam,draft-mtp --spec-sam-n-max 5 --spec-draft-n-max 2`, +31% on code/JSON edits. Don't mix Strata-only flags (`STRATA_*`) into either runtime.

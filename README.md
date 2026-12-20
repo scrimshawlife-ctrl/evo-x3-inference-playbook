@@ -1,6 +1,6 @@
 # EVO-X3 × Inference Techniques — optimisation playbook
 
-**Prepared 2026-12-20 · v1.4.1** ([CHANGELOG](./CHANGELOG.md)) · [![check](https://github.com/scrimshawlife-ctrl/evo-x3-inference-playbook/actions/workflows/check.yml/badge.svg)](https://github.com/scrimshawlife-ctrl/evo-x3-inference-playbook/actions/workflows/check.yml) Scope: take the [Inference Techniques](https://inference-optimization.lxe.co/) library (lxe, 899 techniques) and apply it to a **GMKtec EVO-X3** (AMD Strix Halo, `gfx1151`).
+**Prepared 2026-12-20 · v1.5.0** ([CHANGELOG](./CHANGELOG.md)) · [![check](https://github.com/scrimshawlife-ctrl/evo-x3-inference-playbook/actions/workflows/check.yml/badge.svg)](https://github.com/scrimshawlife-ctrl/evo-x3-inference-playbook/actions/workflows/check.yml) Scope: take the [Inference Techniques](https://inference-optimization.lxe.co/) library (lxe, 899 techniques) and apply it to a **GMKtec EVO-X3** (AMD Strix Halo, `gfx1151`).
 
 > **Not yet run on the device.** The machine this was prepared on is a 2-vCPU Xeon VM with no GPU, so nothing below was benchmarked here. Every number is either *reported by the library* (cited by technique id + link) or marked as a command to run on the EVO-X3. Treat library numbers as hypotheses to verify, not as results you own.
 
@@ -14,7 +14,7 @@
 - [5. If you want to go deeper (build or patch an engine)](#5-if-you-want-to-go-deeper-build-or-patch-an-engine)
 - [6. Files in this folder](#6-files-in-this-folder)
 - [7. Refresh this playbook](#7-refresh-this-playbook)
-- [Troubleshooting](./TROUBLESHOOTING.md) · [Upgrade research](./UPGRADES.md) · [Playbook roadmap](./ROADMAP.md) · [Changelog](./CHANGELOG.md)
+- [Troubleshooting](./TROUBLESHOOTING.md) · [Upgrade research](./UPGRADES.md) · [The RTX 5060 Ti eGPU](./EGPU-5060TI.md) · [Playbook roadmap](./ROADMAP.md) · [Changelog](./CHANGELOG.md)
 
 **Legend:** **verified** = measured on this box and logged in `results.tsv`; **library** = reported by the Inference Techniques library (not re-measured here); **community** = measured by a third party and cited (e.g. the Strix Halo Guide). Nothing here is "verified" yet — the first `scripts/bench_ollama.py` run starts the ledger.
 
@@ -25,23 +25,28 @@
 3. **Verify it is really on the GPU** — `ollama ps` says **100% GPU**; `journalctl -u ollama` shows `Vulkan0` on Radeon 8060S (RADV) → [§3.2](./MODEL-selfforge-35b.md#32-put-the-service-on-vulkanradv).
 4. **Measure** — `bash scripts/preflight.sh`; record runs in `results.tsv`; expected band and the `draft_num_predict` sweep are in [§3.4](./MODEL-selfforge-35b.md#34-the-one-setting-that-matters-most-on-ollama-draft_num_predict) and [§5](./MODEL-selfforge-35b.md#5-what-to-measure-first-on-the-evo-x3).
 
+**eGPU installed?** You have an **RTX 5060 Ti 16 GB** on the OCuLink port — see **[EGPU-5060TI.md](./EGPU-5060TI.md)** for the dual-GPU path (llama.cpp RPC across 8060S + 5060 Ti) and what Ollama can and cannot do with both.
+
 ---
 
 ## 1. What you have
 
 | Part | Spec | Why it matters for inference |
 |---|---|---|
-| SoC | AMD Ryzen AI Max+ 395 (**Strix Halo**), `gfx1151` | the only GPU target in this playbook |
+| SoC | AMD Ryzen AI Max+ 395 (**Strix Halo**), `gfx1151` | the primary GPU target of this playbook |
 | CPU | 16× Zen 5 / 32 threads, 64 MB L3, up to 5.1 GHz, 50 TOPS NPU, 140 W max | 16 cores can host CPU-resident MoE experts; AVX-512 available |
 | GPU | **Radeon 8060S**, RDNA 3.5, 40 CU, up to 2.9 GHz | WMMA "matrix cores" exist for gfx11; no CUDA |
+| eGPU | **RTX 5060 Ti 16 GB** (Blackwell, sm_120) on OCuLink PCIe 4.0 x4 (≈7.9 GB/s) | 448 GB/s GDDR7 — 1.75× the iGPU bandwidth but only 16 GB; dual-GPU plan in [EGPU-5060TI.md](./EGPU-5060TI.md) |
 | Memory | **128 GB LPDDR5X-8000, 256-bit, 256 GB/s, unified** (not upgradeable) | *the* number that decides decode speed |
 | Split | up to 96 GB can be assigned as VRAM/VGM; Linux default is a ~half-RAM GTT; the library's Strix Halo box boots `ttm.pages_limit=29360128 ttm.page_pool_size=29360128` + `amd_iommu=off` for a 112 GiB GTT | sets how much of the 128 GB the GPU can touch at once |
-| I/O | 2× M.2 PCIe 4.0, OCuLink PCIe 4.0 x4, USB4 40 Gbps, 2.5 GbE, Wi-Fi 7 | OCuLink can take a discrete card later; M.2 is your model store |
+| I/O | 2× M.2 PCIe 4.0, OCuLink PCIe 4.0 x4, USB4 40 Gbps, 2.5 GbE, Wi-Fi 7 | OCuLink has the RTX 5060 Ti 16 GB on it; the second M.2 is your model store |
 | Seen in the wild | Linux: 1 GiB visible VRAM + 120 GiB GTT aperture reported; BIOS `EVO-X3_V1.01` | `--expert-cache auto` / memory plans count unified RAM once |
 
 **The ceiling.** Decode reads every *active* weight byte per token, so
 `tokens/s ≲ 256 GB/s ÷ bytes-read-per-token`.
 Example: the library's Strata runs on this exact chip report ~52–60 tok/s decode on Qwen3.8-Flash-Next (UD-IQ4_XS / UD-Q4_K_XL / IQ3_S at 8K), which at 256 GB/s implies ≈ 4.3–4.9 GB of weights read per token — near the practical roof. Prefill is compute-bound instead (40 CUs, WMMA), which is why the prompt path has its own tips below.
+
+With the **RTX 5060 Ti** the pools are separate: 128 GB at 256 GB/s (iGPU) + 16 GB at 448 GB/s (eGPU), joined by an OCuLink link of ≈7.9 GB/s. A model that fits in 16 GB runs on the card at 448 GB/s; a bigger one has to be split across the link (llama.cpp RPC — [EGPU-5060TI.md](./EGPU-5060TI.md)).
 
 ---
 
@@ -210,6 +215,7 @@ The library's whole point is that an agent can mine it and write the optimisatio
 ```
 README.md                # this playbook (you are here)
 MODEL-selfforge-35b.md  # SelfForge-35B (Qwen4-35B-A3B): quant choice, Ollama+Vulkan & llama.cpp setup, Qwen4 technique list
+EGPU-5060TI.md           # RTX 5060 Ti 16 GB on OCuLink: dual-GPU llama.cpp RPC guide, Ollama limits, sm_120 library notes
 TROUBLESHOOTING.md       # symptom -> cause -> fix (CPU fallback, qwen4_moe unsupported, draft depth, KV, GTT, tools...)
 UPGRADES.md              # machine upgrade research: OCuLink eGPU, M.2, RAM limits, software versions (2026-12-20)
 ROADMAP.md               # gap review + backlog for this playbook

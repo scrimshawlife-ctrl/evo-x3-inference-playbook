@@ -359,6 +359,160 @@
       "evo_x3_relevance": "Needed for correct spec decoding with Qwen4's sparse/sliding attention.",
       "url": "https://inference-optimization.lxe.co/#technique/compressed-window-kv-speculative-rewind",
       "local_path": "techniques/kv-cache/compressed-window-kv-speculative-rewind.md"
+    },
+    {
+      "id": "nvfp4-routed-experts-hybrid-engine",
+      "category": "quant-weights",
+      "phase": "decode",
+      "hardware_scope": "RTX 5060 Ti 16GB / RTX 5070-class (sm_120, Blackwell)",
+      "what": "NVFP4 routed experts beside native GGUF layers (Strata repack); decode experts at 89% of DRAM bandwidth on RTX 5070 / 3060; NVFP4 GPTQ top-1 92.09%, KL 0.070 vs Q8_0 (RTX 3060, 4,995 forced positions)",
+      "library_evidence": "NVFP4 routed experts beside native GGUF layers (Strata repack); decode experts at 89% of DRAM bandwidth on RTX 5070 / 3060; NVFP4 GPTQ top-1 92.09%, KL 0.070 vs Q8_0 (RTX 3060, 4,995 forced positions)",
+      "evo_x3_relevance": "sm_120-class quant path; the library's RTX 5070 entry for 12–16 GB cards",
+      "url": "https://inference-optimization.lxe.co/#technique/nvfp4-routed-experts-hybrid-engine",
+      "local_path": "techniques/quant-weights/nvfp4-routed-experts-hybrid-engine.md"
+    },
+    {
+      "id": "adaptive-gpu-expert-cache",
+      "category": "moe",
+      "phase": "decode",
+      "hardware_scope": "RTX 5060 Ti 16GB / RTX 5070-class (sm_120, Blackwell)",
+      "what": "Treat a GPU's routed-expert slots as a per-conversation cache over a RAM copy; on RTX 5090 + 128 GB adaptive scored 7.6 vs 12.0 tok/s static — adaptive loses when the cache thrashes",
+      "library_evidence": "Treat a GPU's routed-expert slots as a per-conversation cache over a RAM copy; on RTX 5090 + 128 GB adaptive scored 7.6 vs 12.0 tok/s static — adaptive loses when the cache thrashes",
+      "evo_x3_relevance": "Relevant if you ever split SelfForge-35B experts between 16 GB VRAM and RAM — test, don't assume",
+      "url": "https://inference-optimization.lxe.co/#technique/adaptive-gpu-expert-cache",
+      "local_path": "techniques/moe/adaptive-gpu-expert-cache.md"
+    },
+    {
+      "id": "overlapped-expert-cache-swap-timing",
+      "category": "moe",
+      "phase": "decode",
+      "hardware_scope": "RTX 5060 Ti 16GB / RTX 5070-class (sm_120, Blackwell)",
+      "what": "Overlap expert-cache swaps with the decode step; A4000 +5.5–8.3%, P100 +4.4%, RTX 5070 (Windows) −2.6%, RTX 5090 Laptop −21%",
+      "library_evidence": "Overlap expert-cache swaps with the decode step; A4000 +5.5–8.3%, P100 +4.4%, RTX 5070 (Windows) −2.6%, RTX 5090 Laptop −21%",
+      "evo_x3_relevance": "Not a default win on sm_120; measure",
+      "url": "https://inference-optimization.lxe.co/#technique/overlapped-expert-cache-swap-timing",
+      "local_path": "techniques/moe/overlapped-expert-cache-swap-timing.md"
+    },
+    {
+      "id": "predictive-expert-prefetch",
+      "category": "moe",
+      "phase": "decode",
+      "hardware_scope": "RTX 5060 Ti 16GB / RTX 5070-class (sm_120, Blackwell)",
+      "what": "Prefetch next-layer experts by re-routing the previous layer (DSX_PREGATE); decode 29.3 → 25.1 tok/s with 3 prefetched experts/layer — costs more than it saves",
+      "library_evidence": "Prefetch next-layer experts by re-routing the previous layer (DSX_PREGATE); decode 29.3 → 25.1 tok/s with 3 prefetched experts/layer — costs more than it saves",
+      "evo_x3_relevance": "Diagnostic only on this class",
+      "url": "https://inference-optimization.lxe.co/#technique/predictive-expert-prefetch",
+      "local_path": "techniques/moe/predictive-expert-prefetch.md"
+    },
+    {
+      "id": "prefill-expert-streaming-staging-buffers",
+      "category": "prefill-batching",
+      "phase": "prefill",
+      "hardware_scope": "RTX 5060 Ti 16GB / RTX 5070-class (sm_120, Blackwell)",
+      "what": "Stream host-resident experts through rotating VRAM staging buffers during chunked prefill; Strata doc claims 2,171 tok/s prompt at 32K on RTX 5070 12 GB + 64 GB DDR5",
+      "library_evidence": "Stream host-resident experts through rotating VRAM staging buffers during chunked prefill; Strata doc claims 2,171 tok/s prompt at 32K on RTX 5070 12 GB + 64 GB DDR5",
+      "evo_x3_relevance": "The prompt-speed technique for VRAM-poor split models",
+      "url": "https://inference-optimization.lxe.co/#technique/prefill-expert-streaming-staging-buffers",
+      "local_path": "techniques/prefill-batching/prefill-expert-streaming-staging-buffers.md"
+    },
+    {
+      "id": "elastic-kv-shared-with-expert-cache",
+      "category": "offload-memory",
+      "phase": "capacity",
+      "hardware_scope": "RTX 5060 Ti 16GB / RTX 5070-class (sm_120, Blackwell)",
+      "what": "Map KV on demand (--kv-grow) instead of reserving it; R9700 98.5 vs 96.3 tok/s at 196K; built for ≤24 GB cards",
+      "library_evidence": "Map KV on demand (--kv-grow) instead of reserving it; R9700 98.5 vs 96.3 tok/s at 196K; built for ≤24 GB cards",
+      "evo_x3_relevance": "For the 16 GB card at long context (with q8 KV)",
+      "url": "https://inference-optimization.lxe.co/#technique/elastic-kv-shared-with-expert-cache",
+      "local_path": "techniques/offload-memory/elastic-kv-shared-with-expert-cache.md"
+    },
+    {
+      "id": "low-ram-expert-modes-resident-complement",
+      "category": "offload-memory",
+      "phase": "capacity",
+      "hardware_scope": "RTX 5060 Ti 16GB / RTX 5070-class (sm_120, Blackwell)",
+      "what": "Copy only hot experts into RAM (resident complement / ranked RAM budget); RTX 3060 + 32 GB: 43.26 → 50.40 tok/s with RAM-adaptive placement",
+      "library_evidence": "Copy only hot experts into RAM (resident complement / ranked RAM budget); RTX 3060 + 32 GB: 43.26 → 50.40 tok/s with RAM-adaptive placement",
+      "evo_x3_relevance": "Applies if 16 GB VRAM + RAM budget is the constraint",
+      "url": "https://inference-optimization.lxe.co/#technique/low-ram-expert-modes-resident-complement",
+      "local_path": "techniques/offload-memory/low-ram-expert-modes-resident-complement.md"
+    },
+    {
+      "id": "interleaved-small-batch-mmvq-per-arch-tables",
+      "category": "gemm-gemv",
+      "phase": "decode",
+      "hardware_scope": "RTX 5060 Ti 16GB / RTX 5070-class (sm_120, Blackwell)",
+      "what": "sm_120 per-arch rows-per-warp tables for q8_1 small-batch matvec; RTX PRO 5000 Q5_K head at 5 tokens 899 → 491 µs",
+      "library_evidence": "sm_120 per-arch rows-per-warp tables for q8_1 small-batch matvec; RTX PRO 5000 Q5_K head at 5 tokens 899 → 491 µs",
+      "evo_x3_relevance": "Engine-level sm_120 win (Strata)",
+      "url": "https://inference-optimization.lxe.co/#technique/interleaved-small-batch-mmvq-per-arch-tables",
+      "local_path": "techniques/gemm-gemv/interleaved-small-batch-mmvq-per-arch-tables.md"
+    },
+    {
+      "id": "sm120-sass-control-code-hazard-model",
+      "category": "low-level-gpu",
+      "phase": "methodology",
+      "hardware_scope": "RTX 5060 Ti 16GB / RTX 5070-class (sm_120, Blackwell)",
+      "what": "sm_120 SASS control-code/hazard model: stall-count trims silently break correctness; only a greedy yield search gave +2.6–2.9%",
+      "library_evidence": "sm_120 SASS control-code/hazard model: stall-count trims silently break correctness; only a greedy yield search gave +2.6–2.9%",
+      "evo_x3_relevance": "Only if writing/tuning sm_120 kernels",
+      "url": "https://inference-optimization.lxe.co/#technique/sm120-sass-control-code-hazard-model",
+      "local_path": "techniques/low-level-gpu/sm120-sass-control-code-hazard-model.md"
+    },
+    {
+      "id": "triton-attention-on-sm120",
+      "category": "serving-system",
+      "phase": "setup",
+      "hardware_scope": "RTX 5060 Ti 16GB / RTX 5070-class (sm_120, Blackwell)",
+      "what": "On Blackwell sm_120 vLLM needs the Triton attention backend; warm start 187 → 54 s (RTX PRO 4500)",
+      "library_evidence": "On Blackwell sm_120 vLLM needs the Triton attention backend; warm start 187 → 54 s (RTX PRO 4500)",
+      "evo_x3_relevance": "vLLM only — not needed for llama.cpp/Ollama",
+      "url": "https://inference-optimization.lxe.co/#technique/triton-attention-on-sm120",
+      "local_path": "techniques/serving-system/triton-attention-on-sm120.md"
+    },
+    {
+      "id": "int8-mma-small-batch-verify-gemm",
+      "category": "gemm-gemv",
+      "phase": "decode",
+      "hardware_scope": "RTX 5060 Ti 16GB / RTX 5070-class (sm_120, Blackwell)",
+      "what": "INT8 tensor-core verify/short-batch GEMM; RTX 5090 Q2_0 136 → 49 µs (T=1), 842 → 51 µs (T=6)",
+      "library_evidence": "INT8 tensor-core verify/short-batch GEMM; RTX 5090 Q2_0 136 → 49 µs (T=1), 842 → 51 µs (T=6)",
+      "evo_x3_relevance": "Speculative-verify / MTP speed on sm_120 engines",
+      "url": "https://inference-optimization.lxe.co/#technique/int8-mma-small-batch-verify-gemm",
+      "local_path": "techniques/gemm-gemv/int8-mma-small-batch-verify-gemm.md"
+    },
+    {
+      "id": "pipeline-parallel-layer-split",
+      "category": "multi-gpu",
+      "phase": "methodology",
+      "hardware_scope": "RTX 5060 Ti 16GB / RTX 5070-class (sm_120, Blackwell)",
+      "what": "Layer-split PP across GPUs: hidden state crosses the link; on 2×3090 PP2 110.3 vs expert-split 102.4 tok/s decode; prefill 560.7 vs 626.3",
+      "library_evidence": "Layer-split PP across GPUs: hidden state crosses the link; on 2×3090 PP2 110.3 vs expert-split 102.4 tok/s decode; prefill 560.7 vs 626.3",
+      "evo_x3_relevance": "Context for a 2-GPU (8060S + 5060 Ti) split — llama.cpp RPC uses tensor/row split instead (see EGPU-5060TI.md)",
+      "url": "https://inference-optimization.lxe.co/#technique/pipeline-parallel-layer-split",
+      "local_path": "techniques/multi-gpu/pipeline-parallel-layer-split.md"
+    },
+    {
+      "id": "cross-gpu-pingpong-topology-probe",
+      "category": "methodology",
+      "phase": "methodology",
+      "hardware_scope": "RTX 5060 Ti 16GB / RTX 5070-class (sm_120, Blackwell)",
+      "what": "Measure the real GPU↔GPU round trip before designing a multi-GPU engine; 40-hop chain floor 12.4 µs/hop flag-only, 24.2 µs for 4 KB zero-copy",
+      "library_evidence": "Measure the real GPU↔GPU round trip before designing a multi-GPU engine; 40-hop chain floor 12.4 µs/hop flag-only, 24.2 µs for 4 KB zero-copy",
+      "evo_x3_relevance": "Do this before a custom dual-GPU design; with OCuLink the link is the constraint",
+      "url": "https://inference-optimization.lxe.co/#technique/cross-gpu-pingpong-topology-probe",
+      "local_path": "techniques/methodology/cross-gpu-pingpong-topology-probe.md"
+    },
+    {
+      "id": "llama-cpp-tensor-override-expert-offload",
+      "category": "offload-memory",
+      "phase": "capacity",
+      "hardware_scope": "RTX 5060 Ti 16GB / RTX 5070-class (sm_120, Blackwell)",
+      "what": "llama.cpp -ot / --override-tensor expert offload controls: whole-layer granularity only (one 3D tensor per layer)",
+      "library_evidence": "llama.cpp -ot / --override-tensor expert offload controls: whole-layer granularity only (one 3D tensor per layer)",
+      "evo_x3_relevance": "How llama.cpp users split MoE experts to CPU / another device; relevant to RPC splits",
+      "url": "https://inference-optimization.lxe.co/#technique/llama-cpp-tensor-override-expert-offload",
+      "local_path": "techniques/offload-memory/llama-cpp-tensor-override-expert-offload.md"
     }
   ],
   "model_focus": {
@@ -373,5 +527,14 @@
     },
     "min_runtime": "llama.cpp >= b13494 (Qwen4MoeForConditionalGeneration)",
     "notes": "40 layers = 30 GDN + 10 full attention (full_attention_interval 4); 256 experts top-8; 3B active; vocab 248,320; max ctx 1,048,576; native MTP layer; PLE n-gram 10M x 128 parts; hyper-connections 4 streams."
+  },
+  "egpu": {
+    "model": "NVIDIA GeForce RTX 5060 Ti 16 GB",
+    "arch": "Blackwell GB206, sm_120",
+    "vram_gb": 16,
+    "bandwidth_gbs": 448,
+    "link": "OCuLink PCIe 4.0 x4 (~7.9 GB/s)",
+    "reference": "https://github.com/HawgAuto/strix-halo-egpu-rpc-guide",
+    "doc": "EGPU-5060TI.md"
   }
 }

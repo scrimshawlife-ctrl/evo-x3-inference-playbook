@@ -2,6 +2,12 @@
 
 All notable changes to this playbook. Dates are UTC. Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [1.5.0] — 2026-12-20
+
+### Added
+- `EGPU-5060TI.md` — the **RTX 5060 Ti 16 GB on OCuLink** playbook: card specs (GB206, sm_120, 448 GB/s, 16 GB), the measured **llama.cpp RPC** dual-GPU results from HawgAuto/strix-halo-egpu-rpc-guide (Qwen3.6-27B Q4_K_M 262k: 502 vs 278 prompt tok/s, 24.2 vs 19.5 decode tok/s; forward `-ts 1,1`, q8 KV, MTP, batch, `-ts` table, ROCmFP4 caveat), what it means for SelfForge-35B (unmeasured at 35.5 GB; try `-ts 1,3`/`1,2`), Ollama limits (one device at a time), and the library's sm_120 / RTX 5070-class technique notes.
+- README: eGPU row in the hardware table, dual-pool ceiling note, quick-start pointer, TOC link; `AGENTS.md` / `MODEL` / `ROADMAP` updated.
+
 ## [1.4.1] — 2026-12-20
 
 ### Fixed
