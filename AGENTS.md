@@ -31,5 +31,8 @@ Read `README.md` (the playbook) first, then **`MODEL-selfforge-35b.md`** — the
 ## Useful commands
 
 - Search the library: `python3 scripts/query_lib.py --hardware "Strix Halo"` (API) or `--local <clone> --hardware "gfx1151"`
+- Verify Ollama on Vulkan: `bash scripts/verify_ollama.sh`
+- Benchmark + write the ledger: `python3 scripts/bench_ollama.py --model selfforge-35b --drafts 0,1,2 --runs 3 --warmup`
+- If something fails: `TROUBLESHOOTING.md`
 - Read a full technique: `curl -s https://inference-optimization.lxe.co/api/techniques/<id> | python3 -m json.tool | less`
 - Competitor engines to study: CIRU, halogen, gufo, strix-llama.cpp, osmos (all recorded faster than Strata on Qwen4-35B-A3B on Strix Halo), plus Abyss (43.9 tok/s on a 177B model at 250K context).

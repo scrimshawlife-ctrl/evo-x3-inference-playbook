@@ -1,8 +1,22 @@
 # EVO-X3 × Inference Techniques — optimisation playbook
 
-**Prepared 2026-12-20.** Scope: take the [Inference Techniques](https://inference-optimization.lxe.co/) library (lxe, 899 techniques) and apply it to a **GMKtec EVO-X3** (AMD Strix Halo, `gfx1151`).
+**Prepared 2026-12-20 · v1.3.0** ([CHANGELOG](./CHANGELOG.md)). Scope: take the [Inference Techniques](https://inference-optimization.lxe.co/) library (lxe, 899 techniques) and apply it to a **GMKtec EVO-X3** (AMD Strix Halo, `gfx1151`).
 
 > **Not yet run on the device.** The machine this was prepared on is a 2-vCPU Xeon VM with no GPU, so nothing below was benchmarked here. Every number is either *reported by the library* (cited by technique id + link) or marked as a command to run on the EVO-X3. Treat library numbers as hypotheses to verify, not as results you own.
+
+## Contents
+
+- [Quick start — SelfForge-35B · Ollama · Vulkan](#quick-start-this-box-selfforge-35b--ollama--vulkan)
+- [1. What you have](#1-what-you-have)
+- [2. What to run — engine shortlist](#2-what-to-run--engine-shortlist)
+- [3. The techniques that actually touch gfx1151](#3-the-techniques-that-actually-touch-gfx1151)
+- [4. The EVO-X3 setup, step by step](#4-the-evo-x3-setup-step-by-step)
+- [5. If you want to go deeper (build or patch an engine)](#5-if-you-want-to-go-deeper-build-or-patch-an-engine)
+- [6. Files in this folder](#6-files-in-this-folder)
+- [7. Refresh this playbook](#7-refresh-this-playbook)
+- [Troubleshooting](./TROUBLESHOOTING.md) · [Upgrade research](./UPGRADES.md) · [Playbook roadmap](./ROADMAP.md) · [Changelog](./CHANGELOG.md)
+
+**Legend:** **verified** = measured on this box and logged in `results.tsv`; **library** = reported by the Inference Techniques library (not re-measured here); **community** = measured by a third party and cited (e.g. the Strix Halo Guide). Nothing here is "verified" yet — the first `scripts/bench_ollama.py` run starts the ledger.
 
 ## Quick start (this box: SelfForge-35B · Ollama · Vulkan)
 
@@ -91,7 +105,7 @@ Verified against the library entries and Strata's own `docs/STRIX_HALO.md` (Dece
 ### 0. Preflight (5 min)
 
 ```bash
-bash /workspace/evo-x3/scripts/preflight.sh      # copy it to the EVO-X3 and run there
+bash scripts/preflight.sh        # run on the EVO-X3 from the repo root
 ```
 
 Confirm: `gfx1151` (PCI ID `1002:1586`), user in `render` and `video` groups, `/dev/kfd` exists, GTT size, 128 GB visible, no other process using the iGPU.
@@ -145,6 +159,14 @@ Companion flags from the Strix Halo guide: `--mtp-window 8192` (draft layer atte
 - Keep a change only if it beats the median-of-3 noise floor (A/A) and agrees on a fresh confirmation set — the [`aa-calibrated-keep-rule`](https://inference-optimization.lxe.co/#technique/aa-calibrated-keep-rule).
 - Log everything in `results.tsv` (`run,engine,git,env,flags,model,kv,ctx,prompt_toks,prompt_tps,output_tps,note`).
 
+Measure on the box (run from the repo root):
+
+```bash
+bash scripts/verify_ollama.sh                      # Vulkan/RADV + 100 % GPU?
+python3 scripts/bench_ollama.py --model selfforge-35b --drafts 0,1,2 --runs 3 --warmup
+#   -> prints decode / prompt tok/s + TTFT and appends rows to results.tsv
+```
+
 **Expected numbers on Strix Halo from the library** (Qwen3.8-Flash-Next, Strata's own measurements — use as a sanity band, not a promise):
 
 | Pack | Context | Prompt tok/s | Output tok/s |
@@ -186,20 +208,47 @@ The library's whole point is that an agent can mine it and write the optimisatio
 ## 6. Files in this folder
 
 ```
-README.md                # this playbook
+README.md                # this playbook (you are here)
 MODEL-selfforge-35b.md  # SelfForge-35B (Qwen4-35B-A3B): quant choice, Ollama+Vulkan & llama.cpp setup, Qwen4 technique list
-UPGRADES.md              # upgrade research: hardware (OCuLink eGPU, M.2, RAM limits) + software versions as of 2026-12-20
+TROUBLESHOOTING.md       # symptom -> cause -> fix (CPU fallback, qwen4_moe unsupported, draft depth, KV, GTT, tools...)
+UPGRADES.md              # machine upgrade research: OCuLink eGPU, M.2, RAM limits, software versions (2026-12-20)
+ROADMAP.md               # gap review + backlog for this playbook
+CHANGELOG.md             # version history
 techniques.json          # curated list, machine-readable (ids, classes, hardware, evidence, links)
 AGENTS.md                # brief for a coding agent working on the EVO-X3 itself
+Makefile                 # make check | make verify | make bench
 scripts/
-  preflight.sh           # read-only machine check (run on the EVO-X3)
+  preflight.sh           # read-only machine check (groups, gfx1151, GTT, tools)
+  verify_ollama.sh       # is Ollama really on Vulkan/RADV and 100 % GPU?
+  bench_ollama.py        # draft_num_predict sweep -> decode/prompt tok/s, TTFT, writes results.tsv
   query_lib.py           # search the Inference Techniques library by hardware/keyword
-results.tsv              # empty benchmark ledger (header only)
+results.tsv              # benchmark ledger (header only until your first run)
 NOTICE.md                # sources, attribution, licensing notes
 LICENSE                  # MIT (this repo's docs and scripts)
 ```
 
 **Your model:** SelfForge-35B (fine-tune of `Qwen/Qwen4-35B-A3B`, Gen-6 GGUF) **in newest Ollama on Vulkan/RADV** — details, sizes, Modelfile, env vars and Qwen4-specific techniques in [`MODEL-selfforge-35b.md`](./MODEL-selfforge-35b.md).
+
+## 7. Refresh this playbook
+
+The library, Ollama, llama.cpp and Strata move weekly. Run this (≈2 minutes) and update the dated notes when something moves:
+
+```bash
+# Latest versions
+curl -fsSL https://api.github.com/repos/ollama/ollama/releases/latest | grep -m1 '"tag_name"'
+curl -fsSL https://api.github.com/repos/ggml-org/llama.cpp/releases/latest | grep -m1 '"tag_name"'
+curl -fsSL https://api.github.com/repos/Niko1221/Strata/releases/latest | grep -m1 '"tag_name"'
+# Inference Techniques: total (was 899) and the newest entries
+curl -fsSL 'https://inference-optimization.lxe.co/api/meta?include_sources=false' \
+  | python3 -c 'import json,sys;print(json.load(sys.stdin)["total"])'
+curl -fsSL 'https://inference-optimization.lxe.co/api/techniques?sort=newest&limit=20' \
+  | python3 -c 'import json,sys;[print(i["id"],"-",i["category"]) for i in json.load(sys.stdin)["items"]]'
+# Anything new tagged for this chip?
+python3 scripts/query_lib.py --hardware "Strix Halo" --limit 10
+python3 scripts/query_lib.py --hardware "Radeon 8060S" --limit 10
+```
+
+If nothing changed, bump the "Prepared / reviewed" date at the top of this file and `UPGRADES.md`. If something did, update the relevant section and add a line to `CHANGELOG.md`.
 
 ## Sources
 

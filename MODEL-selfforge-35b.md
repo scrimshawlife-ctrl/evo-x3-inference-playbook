@@ -1,5 +1,7 @@
 # SelfForge-35B (Qwen4-35B-A3B) on the EVO-X3
 
+> Newest Ollama (0.40.25) on **Vulkan/RADV**. If something fails, start with [TROUBLESHOOTING.md](./TROUBLESHOOTING.md).
+
 **For:** `joshuaswarren/SelfForge-35B` — a fine-tune of `Qwen/Qwen4-35B-A3B`, Gen-6 weights. **Model card:** <https://huggingface.co/joshuaswarren/SelfForge-35B> · **Base config:** <https://huggingface.co/Qwen/Qwen4-35B-A3B>
 
 Same rule as the playbook: library numbers are *reported*, not measured on your EVO-X3. The Qwen4-specific facts come from the base `config.json`, the SelfForge model card and the library's `Qwen4-35B-A3B` model tag (156 techniques).
@@ -144,13 +146,21 @@ These are tagged with model `Qwen4-35B-A3B`. **Bold** = also measured on Strix H
 
 ## 5. What to measure first on the EVO-X3
 
-1. `bash scripts/preflight.sh` — confirm `gfx1151`, driver, GTT/VRAM, memory.
-2. `ollama ps` after a request must read **100% GPU**; `journalctl -u ollama` must show `Vulkan0` on **Radeon 8060S (RADV)** — not CPU, not ROCm.
-3. Baseline SelfForge-35B Q4_K_M in Ollama: `Modelfile` with `num_ctx 4096`; run the same prompt three times, then with `draft_num_predict` 0, 1, 2 and compare output tok/s. Community band for Qwen4 Q4_K_M on Ollama/Vulkan: **82–92 tok/s code, 73–78 short, 65–73 prose** (vs ~64/64/64 with drafting off). If you are far below that, something is on the CPU or the model did not load on Vulkan.
-4. Try Q4_K_M then Q8_0 (if you raised the GTT) on your own coding tasks: the Gen-6 card says Q8_0 is near-lossless; on 256 GB/s Q4_K_M should be roughly twice as fast, so let the benchmark decide.
-5. Only after the Ollama baseline works, look at the "going further" list: bigger `num_ctx` with a watch on memory, `-b/-ub` batch for long documents (llama.cpp), MTP depth sweeps, and the Strix Halo engines in the library's leaderboard (CIRU 162 / halogen 140 / gufo 115 / osmos 72 tok/s vs llama.cpp-style 73 / Ollama ~92 (tuned, code)).
+Run from the repo root:
 
-Record every run in `results.tsv`.
+```bash
+bash scripts/verify_ollama.sh      # Vulkan/RADV + 100 % GPU? warns with the fix if not
+bash scripts/preflight.sh          # gfx1151, GTT/VRAM, RAM, tools
+python3 scripts/bench_ollama.py --model selfforge-35b --drafts 0,1,2 --runs 3 --warmup
+```
+
+1. `verify_ollama.sh` must pass: `ollama ps` says **100% GPU**; `journalctl -u ollama` shows `Vulkan0` on **Radeon 8060S (RADV)** — not CPU, not ROCm.
+2. `bench_ollama.py` sends the same prompt at each `draft_num_predict` and appends one row per run to `results.tsv` (decode tok/s, prompt tok/s, TTFT). Community band for Qwen4 Q4_K_M on Ollama/Vulkan: **82–92 tok/s code, 73–78 short, 65–73 prose** (vs ~64/64/64 with drafting off). If you are far below, something is on the CPU or the model did not load on Vulkan.
+3. Try Q4_K_M vs Q8_0 (if you raised the GTT) on your own coding tasks: the Gen-6 card says Q8_0 is near-lossless; on 256 GB/s Q4_K_M should be roughly twice as fast — let the benchmark decide.
+4. Only after the Ollama baseline works, look at the "going further" list: bigger `num_ctx` with a watch on memory, `-b/-ub` batch for long documents (llama.cpp), MTP depth sweeps, and the Strix Halo engines in the library's leaderboard (CIRU 162 / halogen 140 / gufo 115 / osmos 72 tok/s vs llama.cpp-style 73 / Ollama ~92 (tuned, code)).
+5. If something fails: [TROUBLESHOOTING.md](./TROUBLESHOOTING.md).
+
+Record every run in `results.tsv` (the bench script appends the rows for you).
 
 ## Sources for this file
 

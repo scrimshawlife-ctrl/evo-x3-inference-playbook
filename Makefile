@@ -1,0 +1,16 @@
+# EVO-X3 playbook — small helper targets
+PYTHON ?= python3
+MODEL  ?= selfforge-35b
+
+.PHONY: check verify bench
+
+check:
+	@bash -n scripts/preflight.sh scripts/verify_ollama.sh
+	@PYTHONDONTWRITEBYTECODE=1 $(PYTHON) -m py_compile scripts/bench_ollama.py scripts/query_lib.py
+	@echo "syntax OK"
+
+verify:
+	bash scripts/verify_ollama.sh
+
+bench:
+	$(PYTHON) scripts/bench_ollama.py --model $(MODEL) --drafts 0,1,2 --runs 3 --warmup
