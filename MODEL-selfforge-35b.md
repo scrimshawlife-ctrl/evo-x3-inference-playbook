@@ -31,7 +31,7 @@ Download: `hf download joshuaswarren/SelfForge-35B SelfForge-35B-Gen6-Q4_K_M.ggu
 
 ## 3. Your stack: Ollama + Vulkan
 
-Ollama is your runtime, Vulkan your backend, and **assume the newest Ollama** (0.40.24+ / 0.40.25-rc as of 19 Dec 2026). On Strix Halo the community tests (strixhaloguide.com, Dec 2026) measured **Vulkan generating faster than ROCm in every comparison** (decode 50.7 vs 41.8 tok/s on the same Qwen4 Q4_K_M), and the ROCm path had a known wrong-output bug on gfx1151 in Ollama 0.32.x above ~4K context (ollama#17895 / #17604). So keep Ollama on the Vulkan/RADV path deliberately — do not let it slip back to ROCm.
+Ollama is your runtime, Vulkan your backend, and **assume the newest Ollama** (0.40.25 as of 20 Dec 2026). On Strix Halo the community tests (strixhaloguide.com, Dec 2026) measured **Vulkan generating faster than ROCm in every comparison** (decode 50.7 vs 41.8 tok/s on the same Qwen4 Q4_K_M), and the ROCm path had a known wrong-output bug on gfx1151 in Ollama 0.32.x above ~4K context (ollama#17895 / #17604). So keep Ollama on the Vulkan/RADV path deliberately — do not let it slip back to ROCm.
 
 ### 3.1 Version: newest is fine — nothing to check
 
@@ -39,7 +39,7 @@ Qwen4 (`qwen4_moe`) has been supported since **0.40.21** (4 Dec 2026), so the ne
 
 - **0.40.22**: "Vulkan now uses mmap for integrated GPUs, fixing `Failed to allocate pinned memory` load failures on shared-memory GPUs" — the important one for a 128 GB Strix Halo. Also `ollama run` now takes Qwen4 thinking levels (off / low / high / xhigh).
 - **0.40.24**: Qwen models no longer error when a reply contains a malformed tool call and no tools were requested.
-- **0.40.25-rc**: no Strix Halo / Qwen4 notes yet.
+- **0.40.25** (19 Dec): `llama.cpp` bumped to **b13494** — the tag the SelfForge card names as first with `Qwen4MoeForConditionalGeneration` — plus the malformed tool-call fix. Worth taking.
 
 If for any reason the machine turns out older than 0.40.21, the model fails with `qwen4_moe is not supported` — that is the only version symptom to recognise.
 

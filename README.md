@@ -188,6 +188,7 @@ The library's whole point is that an agent can mine it and write the optimisatio
 ```
 README.md                # this playbook
 MODEL-selfforge-35b.md  # SelfForge-35B (Qwen4-35B-A3B): quant choice, Ollama+Vulkan & llama.cpp setup, Qwen4 technique list
+UPGRADES.md              # upgrade research: hardware (OCuLink eGPU, M.2, RAM limits) + software versions as of 2026-12-20
 techniques.json          # curated list, machine-readable (ids, classes, hardware, evidence, links)
 AGENTS.md                # brief for a coding agent working on the EVO-X3 itself
 scripts/
