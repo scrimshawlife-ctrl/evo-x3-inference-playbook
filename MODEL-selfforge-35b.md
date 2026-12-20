@@ -57,13 +57,17 @@ sudo systemctl restart ollama
 Environment="OLLAMA_VULKAN=1"
 Environment="OLLAMA_IGPU_ENABLE=1"
 Environment="HIP_VISIBLE_DEVICES=-1"
+Environment="CUDA_VISIBLE_DEVICES=-1"
 Environment="AMD_VULKAN_ICD=RADV"
+Environment="GGML_VK_VISIBLE_DEVICES=<iGPU index>"
 Environment="OLLAMA_FLASH_ATTENTION=1"
 Environment="OLLAMA_CONTEXT_LENGTH=8192"
 Environment="OLLAMA_NUM_PARALLEL=1"
 ```
 
-Why each line: `OLLAMA_VULKAN=1` selects the Vulkan engine; `OLLAMA_IGPU_ENABLE=1` lets Ollama keep the Radeon 8060S as an iGPU during discovery (0.31.x dropped it without this); `HIP_VISIBLE_DEVICES=-1` hides the ROCm path so Ollama cannot pick it; `AMD_VULKAN_ICD=RADV` stops AMDVLK winning ICD selection (AMDVLK is slower here); `OLLAMA_FLASH_ATTENTION=1`; `OLLAMA_CONTEXT_LENGTH=8192` is a sane default — raise it per model (see below) and check `ollama ps`; `OLLAMA_NUM_PARALLEL=1` keeps the single-request speed.
+`bash scripts/ollama-pin-igpu.sh` prints this block with the right `GGML_VK_VISIBLE_DEVICES` for your box (Vulkan enumerates the 5060 Ti too — the index is not always 0).
+
+Why each line: `OLLAMA_VULKAN=1` selects the Vulkan engine; `OLLAMA_IGPU_ENABLE=1` lets Ollama keep the Radeon 8060S as an iGPU during discovery (0.31.x dropped it without this); `HIP_VISIBLE_DEVICES=-1` hides the ROCm path so Ollama cannot pick it; `CUDA_VISIBLE_DEVICES=-1` hides the RTX 5060 Ti from the CUDA path and `GGML_VK_VISIBLE_DEVICES=<iGPU index>` pins Vulkan to the 8060S — that is how the eGPU stays reserved for ComfyUI ([EGPU-5060TI.md](./EGPU-5060TI.md) §3.5); `AMD_VULKAN_ICD=RADV` stops AMDVLK winning ICD selection (AMDVLK is slower here); `OLLAMA_FLASH_ATTENTION=1`; `OLLAMA_CONTEXT_LENGTH=8192` is a sane default — raise it per model (see below) and check `ollama ps`; `OLLAMA_NUM_PARALLEL=1` keeps the single-request speed.
 
 Verify before trusting any benchmark:
 

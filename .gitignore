@@ -21,3 +21,6 @@ __pycache__/
 .venv/
 .idea/
 .vscode/
+
+# local run files created by scripts/egpu-rpc-up.sh
+.run/

@@ -2,6 +2,14 @@
 
 All notable changes to this playbook. Dates are UTC. Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [1.6.0] — 2026-12-20
+
+### Added
+- `scripts/egpu-rpc-up.sh` — starts the llama.cpp stack with `--mode igpu` (default: 8060S only, eGPU untouched) or `--mode rpc` (8060S + RTX 5060 Ti over llama.cpp RPC, `-ts`/`--ctx`/`--kv`/`--spec` options, `--dry-run`). In `rpc` mode it **refuses to start while the 5060 Ti is in use** (`nvidia-smi` > 512 MiB, i.e. ComfyUI) unless `--force`.
+- `scripts/egpu-rpc-down.sh` — stops the llama-server / rpc-server recorded in `.run/`.
+- `scripts/ollama-pin-igpu.sh` — reads `vulkaninfo --summary` and prints the Ollama systemd drop-in that pins Ollama to the Radeon 8060S (`CUDA_VISIBLE_DEVICES=-1`, `GGML_VK_VISIBLE_DEVICES=<iGPU>`), keeping the eGPU for ComfyUI.
+- `EGPU-5060TI.md` §3.5 — the "reserve the eGPU for ComfyUI" policy; `MODEL-selfforge-35b.md` §3.2 env block now includes `CUDA_VISIBLE_DEVICES=-1` and `GGML_VK_VISIBLE_DEVICES`; `verify_ollama.sh` checks `CUDA_VISIBLE_DEVICES=-1`.
+
 ## [1.5.0] — 2026-12-20
 
 ### Added

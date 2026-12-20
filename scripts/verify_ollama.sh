@@ -30,7 +30,7 @@ fi
 echo "== ollama service environment =="
 if command -v systemctl >/dev/null 2>&1; then
   svc_env="$(systemctl show ollama -p Environment 2>/dev/null | tr ' ' '\n')"
-  for kv in OLLAMA_VULKAN=1 OLLAMA_IGPU_ENABLE=1 HIP_VISIBLE_DEVICES=-1 AMD_VULKAN_ICD=RADV; do
+  for kv in OLLAMA_VULKAN=1 OLLAMA_IGPU_ENABLE=1 HIP_VISIBLE_DEVICES=-1 CUDA_VISIBLE_DEVICES=-1 AMD_VULKAN_ICD=RADV; do
     if printf '%s\n' "$svc_env" | grep -qF "$kv"; then
       ok "$kv"
     else

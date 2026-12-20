@@ -103,6 +103,23 @@ LD_LIBRARY_PATH="$PWD/build-rocm-rpc/bin:/opt/rocm/lib:/opt/rocm/llvm/lib" \
 
 ---
 
+## 3.5 Reserving the eGPU for ComfyUI (recommended policy for this box)
+
+Treat the **5060 Ti as ComfyUI's card** and the **8060S as the LLM's card**. Concretely:
+
+1. **Pin Ollama to the iGPU and hide the 5060 Ti from it.** `bash scripts/ollama-pin-igpu.sh` prints the systemd drop-in — it reads `vulkaninfo --summary`, finds the 8060S Vulkan index and fills in `GGML_VK_VISIBLE_DEVICES`. The two extra lines on top of the plain-stack env (`MODEL-selfforge-35b.md` §3.2) are:
+   - `CUDA_VISIBLE_DEVICES=-1` — the NVIDIA card is invisible to Ollama's CUDA path;
+   - `GGML_VK_VISIBLE_DEVICES=<iGPU index>` — only the 8060S is visible to Vulkan (without it Ollama enumerates both GPUs and may pick the 5060 Ti).
+   Verify with `journalctl -u ollama | grep -i 'inference compute'` (should list only the 8060S once pinned) and `ollama ps` (100% GPU after a request).
+2. **llama.cpp: `egpu-rpc-up.sh` in `--mode igpu` is the default** — llama-server on the 8060S only, the 5060 Ti is never touched. **`--mode rpc` is the explicit "borrow the eGPU" switch**: it reads `nvidia-smi --query-gpu=memory.used` and **refuses to start if more than 512 MiB is allocated on the 5060 Ti** (i.e. ComfyUI holds it), unless `--force`. `scripts/egpu-rpc-down.sh` stops it. `--dry-run` prints the exact commands first.
+   ```bash
+   scripts/egpu-rpc-up.sh --mode igpu --model ~/models/SelfForge-35B-Gen6-Q4_K_M.gguf   # ComfyUI-safe
+   scripts/egpu-rpc-up.sh --mode rpc  --model ~/models/SelfForge-35B-Gen6-Q4_K_M.gguf --ts 1,3   # only when the card is free
+   scripts/egpu-rpc-down.sh
+   ```
+3. **ComfyUI side**: pin its device with `CUDA_VISIBLE_DEVICES=0` (or the GPU UUID from `nvidia-smi -L`). It never sees the AMD iGPU, so it will use the 5060 Ti; `nvidia-smi` shows the VRAM.
+4. **They can run together** — LLM on the 8060S (128 GB unified, 256 GB/s) and ComfyUI on the 5060 Ti (16 GB, 448 GB/s) use separate memory pools; the shared bits are the OCuLink link and the CPU. Just don't use `--mode rpc` while ComfyUI is generating (the script blocks it for you).
+
 ## 4. The library's sm_120 / RTX 5070-class notes
 
 The Inference Techniques library has no "RTX 5060 Ti" tag; the nearest hardware tags are `RTX 5070` (12 GB, same sm_120 family) and `RTX 5070 Ti` / `RTX 5090`. The relevant entries:

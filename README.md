@@ -1,6 +1,6 @@
 # EVO-X3 × Inference Techniques — optimisation playbook
 
-**Prepared 2026-12-20 · v1.5.0** ([CHANGELOG](./CHANGELOG.md)) · [![check](https://github.com/scrimshawlife-ctrl/evo-x3-inference-playbook/actions/workflows/check.yml/badge.svg)](https://github.com/scrimshawlife-ctrl/evo-x3-inference-playbook/actions/workflows/check.yml) Scope: take the [Inference Techniques](https://inference-optimization.lxe.co/) library (lxe, 899 techniques) and apply it to a **GMKtec EVO-X3** (AMD Strix Halo, `gfx1151`).
+**Prepared 2026-12-20 · v1.6.0** ([CHANGELOG](./CHANGELOG.md)) · [![check](https://github.com/scrimshawlife-ctrl/evo-x3-inference-playbook/actions/workflows/check.yml/badge.svg)](https://github.com/scrimshawlife-ctrl/evo-x3-inference-playbook/actions/workflows/check.yml) Scope: take the [Inference Techniques](https://inference-optimization.lxe.co/) library (lxe, 899 techniques) and apply it to a **GMKtec EVO-X3** (AMD Strix Halo, `gfx1151`).
 
 > **Not yet run on the device.** The machine this was prepared on is a 2-vCPU Xeon VM with no GPU, so nothing below was benchmarked here. Every number is either *reported by the library* (cited by technique id + link) or marked as a command to run on the EVO-X3. Treat library numbers as hypotheses to verify, not as results you own.
 
@@ -26,6 +26,8 @@
 4. **Measure** — `bash scripts/preflight.sh`; record runs in `results.tsv`; expected band and the `draft_num_predict` sweep are in [§3.4](./MODEL-selfforge-35b.md#34-the-one-setting-that-matters-most-on-ollama-draft_num_predict) and [§5](./MODEL-selfforge-35b.md#5-what-to-measure-first-on-the-evo-x3).
 
 **eGPU installed?** You have an **RTX 5060 Ti 16 GB** on the OCuLink port — see **[EGPU-5060TI.md](./EGPU-5060TI.md)** for the dual-GPU path (llama.cpp RPC across 8060S + 5060 Ti) and what Ollama can and cannot do with both.
+
+**The eGPU is reserved for ComfyUI.** Keep Ollama on the 8060S (add `CUDA_VISIBLE_DEVICES=-1` + `GGML_VK_VISIBLE_DEVICES=<iGPU index>`; `bash scripts/ollama-pin-igpu.sh` prints them), and use `scripts/egpu-rpc-up.sh` in `--mode igpu` (default). `--mode rpc` borrows the 5060 Ti only when ComfyUI is not holding it — the script checks `nvidia-smi` and refuses otherwise. Full policy: [EGPU-5060TI.md §3.5](./EGPU-5060TI.md#35-reserving-the-egpu-for-comfyui-recommended-policy-for-this-box).
 
 ---
 
@@ -228,6 +230,9 @@ scripts/
   verify_ollama.sh       # is Ollama really on Vulkan/RADV and 100 % GPU?
   bench_ollama.py        # draft_num_predict sweep -> decode/prompt tok/s, TTFT, writes results.tsv
   check_links.py         # markdown relative-link + #anchor check (run by make check / CI)
+  egpu-rpc-up.sh         # llama.cpp: --mode igpu (eGPU untouched) | --mode rpc (8060S + 5060 Ti); --dry-run
+  egpu-rpc-down.sh       # stop what egpu-rpc-up.sh started
+  ollama-pin-igpu.sh     # prints the Ollama systemd env that pins it to the 8060S (eGPU reserved for ComfyUI)
   query_lib.py           # search the Inference Techniques library by hardware/keyword
 .github/workflows/check.yml  # CI: make check on push/PR
 results.tsv              # benchmark ledger (header only until your first run)
