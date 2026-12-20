@@ -2,6 +2,13 @@
 
 All notable changes to this playbook. Dates are UTC. Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [1.4.1] — 2026-12-20
+
+### Fixed
+- `scripts/bench_ollama.py` was stored 644 in git; the new CI "executable bits" step caught it. Now 100755.
+- CI is green on GitHub-hosted runners after the repo was made public (private-repo Actions minutes were blocked by the account billing state); run [50631965020](https://github.com/scrimshawlife-ctrl/evo-x3-inference-playbook/actions/runs/50631965020).
+- Repository is now **public**.
+
 ## [1.4.0] — 2026-12-20
 
 ### Added

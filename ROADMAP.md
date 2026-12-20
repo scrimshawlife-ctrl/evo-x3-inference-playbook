@@ -1,6 +1,6 @@
 # Playbook review & upgrade backlog
 
-**Review date:** 2026-12-20 · **Version reviewed:** 1.2.0 → **current:** 1.4.0
+**Review date:** 2026-12-20 · **Version reviewed:** 1.2.0 → **current:** 1.4.1
 
 This is the "what does the playbook itself need" list, separate from `UPGRADES.md` (hardware/software upgrades for the machine).
 
@@ -35,7 +35,7 @@ This is the "what does the playbook itself need" list, separate from `UPGRADES.m
 4. **eGPU check** (only if you buy the OCuLink R9700): one run of the bench with the card in a Strata peer config; record in `UPGRADES.md`.
 5. **Runtime A/B:** Unsloth 0.1.938 (Qwen4 +10 % on Strix Halo claim), AMD HIP EP 0.5.4 (62.3 tok/s @16K), llama.cpp b13547 — same prompt, same context; keep only what wins on your tasks.
 6. **Add per-model pages** (one markdown per model in `models/`), when more are tested.
-7. ~~**Optional CI**~~ — **added in 1.4.0**: `.github/workflows/check.yml` runs `make check` on push/PR (needs the `workflow` scope on the token). **First run did not start** (2026-12-20): GitHub annotation — *"The job was not started because recent account payments have failed or your spending limit needs to be increased."* That is an account billing/Actions-minutes setting, not a workflow error (`make check` passes locally). To get hosted runs: GitHub → Settings → Billing & plans (add a payment method / raise the Actions spending limit) — or make the repo public (Actions minutes are free for public repos), or attach a self-hosted runner on the EVO-X3.
+7. ~~**Optional CI**~~ — **done in 1.4.0, green in 1.4.1**: `.github/workflows/check.yml` runs `make check` + executable-bit check on push/PR; first hosted run passed after the repo was made public (run [50631965020](https://github.com/scrimshawlife-ctrl/evo-x3-inference-playbook/actions/runs/50631965020), badge in README). Note: the earlier private-repo runs never started — GitHub account billing annotation (Actions minutes); public repos get free standard minutes.
 8. **Watch-updates job:** a weekly reminder (cron) to run the §7 refresh commands — only if you want it automated.
 
 ## Not worth changing

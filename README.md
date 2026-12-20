@@ -1,6 +1,6 @@
 # EVO-X3 × Inference Techniques — optimisation playbook
 
-**Prepared 2026-12-20 · v1.4.0** ([CHANGELOG](./CHANGELOG.md)). Scope: take the [Inference Techniques](https://inference-optimization.lxe.co/) library (lxe, 899 techniques) and apply it to a **GMKtec EVO-X3** (AMD Strix Halo, `gfx1151`).
+**Prepared 2026-12-20 · v1.4.1** ([CHANGELOG](./CHANGELOG.md)) · [![check](https://github.com/scrimshawlife-ctrl/evo-x3-inference-playbook/actions/workflows/check.yml/badge.svg)](https://github.com/scrimshawlife-ctrl/evo-x3-inference-playbook/actions/workflows/check.yml) Scope: take the [Inference Techniques](https://inference-optimization.lxe.co/) library (lxe, 899 techniques) and apply it to a **GMKtec EVO-X3** (AMD Strix Halo, `gfx1151`).
 
 > **Not yet run on the device.** The machine this was prepared on is a 2-vCPU Xeon VM with no GPU, so nothing below was benchmarked here. Every number is either *reported by the library* (cited by technique id + link) or marked as a command to run on the EVO-X3. Treat library numbers as hypotheses to verify, not as results you own.
 
