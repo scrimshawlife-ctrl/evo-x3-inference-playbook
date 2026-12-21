@@ -30,6 +30,7 @@ journalctl -u ollama -n 200 --no-pager | grep -iE 'vulkan|rdna|8060|gfx|backend'
 | Symptom | Cause | Fix |
 |---|---|---|
 | Decode is ~50–65 tok/s where you expect ~90+ | Ollama's default `draft_num_predict` is 4 (slower than off on prose) | set `PARAMETER draft_num_predict 2` (code/short) or `1` (long prose) in the Modelfile — the sweep is in `MODEL-selfforge-35b.md` §3.4 |
+| `GGML_ASSERT(... "MTP block missing, load the model with MTP enabled")` / HTTP 500 with `draft_num_predict` 1 or 2 | The GGUF (verified on `SelfForge-35B-Gen6-Q4_K_M.gguf`) does not bundle the Qwen4 MTP (`nextn`) draft tensors | Set `PARAMETER draft_num_predict 0` (plus `RENDERER qwen4` and `PARSER qwen4`) in the Modelfile and recreate, or use an MTP-enabled model/tag such as `ollama pull qwen4:35b-a3b` |
 | Drafting on/off barely changes speed | model has no MTP head, or the build ignores `draft_num_predict` | check `ollama show --modelfile`; test 0 vs 2; see the MTP note in `MODEL-selfforge-35b.md` |
 | At ~64K context, replies become `////` or garbage | KV cache set to `q8_0` | **keep the KV cache at f16** (default); do not set `OLLAMA_KV_CACHE_TYPE=q8_0` for long documents |
 | Slow first token on long prompts | long prompt prefill; read buffering | batch settings only on llama.cpp (`-b/-ub`), see `MODEL-selfforge-35b.md` §3.5; on Ollama try a smaller context or a shorter system prompt |

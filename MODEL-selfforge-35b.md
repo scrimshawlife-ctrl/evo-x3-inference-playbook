@@ -87,12 +87,16 @@ The runner log should name **Vulkan0 on AMD Radeon 8060S Graphics (RADV)** with 
 # Q4_K_M (35.52 GB) — default for speed
 cat > Modelfile.selfforge <<'EOF'
 FROM /home/YOU/models/SelfForge-35B-Gen6-Q4_K_M.gguf
+RENDERER qwen4
+PARSER qwen4
 PARAMETER num_ctx 4096
-PARAMETER draft_num_predict 2
+PARAMETER draft_num_predict 0
 EOF
 ollama create selfforge-35b -f Modelfile.selfforge
 ollama run selfforge-35b
 ```
+
+- **Verified on EVO-X3 (2026-12-20):** `SelfForge-35B-Gen6-Q4_K_M.gguf` does **not** bundle the Qwen4 MTP (`nextn`) tensors — setting `draft_num_predict` to `1` or `2` crashes `llama-server` with `GGML_ASSERT(... "MTP block missing, load the model with MTP enabled")`. Keep `PARAMETER draft_num_predict 0` for SelfForge Gen-6 GGUFs, and include `RENDERER qwen4` + `PARSER qwen4` (the raw GGUF imports with a bare `TEMPLATE {{ .Prompt }}` otherwise). Use `draft_num_predict 2` only on GGUFs/tags that ship the MTP head (e.g. `ollama pull qwen4:35b-a3b`).
 
 - `num_ctx 4096` is the tested daily-chat slot; raise it only when your task needs it (e.g. `PARAMETER num_ctx 32768` or `65536`) and watch `ollama ps` memory. Qwen4's `config.json` allows up to 1M, but on the EVO-X3 the RAM/bandwidth is the limit.
 - `draft_num_predict 2` overrides the slow default. More on this below.
@@ -162,8 +166,8 @@ bash scripts/preflight.sh          # gfx1151, GTT/VRAM, RAM, tools
 python3 scripts/bench_ollama.py --model selfforge-35b --drafts 0,1,2 --runs 3 --warmup
 ```
 
-1. `verify_ollama.sh` must pass: `ollama ps` says **100% GPU**; `journalctl -u ollama` shows `Vulkan0` on **Radeon 8060S (RADV)** — not CPU, not ROCm.
-2. `bench_ollama.py` sends the same prompt at each `draft_num_predict` and appends one row per run to `results.tsv` (decode tok/s, prompt tok/s, TTFT). Community band for Qwen4 Q4_K_M on Ollama/Vulkan: **82–92 tok/s code, 73–78 short, 65–73 prose** (vs ~64/64/64 with drafting off). If you are far below, something is on the CPU or the model did not load on Vulkan.
+1. `verify_ollama.sh` must pass: `ollama ps` says **100% GPU**; logs show `Vulkan0` on **Radeon 8060S** — not CPU, not ROCm, not the RTX 5060 Ti.
+2. **Verified on EVO-X3 (2026-12-20, Windows 11 Vulkan `GPU1`, Ollama `0.40.25`, `SelfForge-35B-Gen6-Q4_K_M`, `draft_num_predict=0`):** **60.1 tok/s median decode** (`59.2–61.3 tok/s`), **837.8 tok/s median prompt** (`794.2–922.2 tok/s`), **0.07–0.09 s TTFT**, `100% GPU` (`21 GB` on `Vulkan0` + `13.7 GB` host PLE), while the RTX 5060 Ti stayed untouched (`2,505 MiB / 16,311 MiB`). `draft=1` and `draft=2` failed because Gen-6 GGUF omits the MTP (`nextn`) tensors. Community band for base Qwen4 Q4_K_M *with* MTP on Ollama/Vulkan remains **82–92 tok/s code, 73–78 short, 65–73 prose** (vs ~64/64/64 with drafting off — right next to our verified 60.1 tok/s).
 3. Try Q4_K_M vs Q8_0 (if you raised the GTT) on your own coding tasks: the Gen-6 card says Q8_0 is near-lossless; on 256 GB/s Q4_K_M should be roughly twice as fast — let the benchmark decide.
 4. Only after the Ollama baseline works, look at the "going further" list: bigger `num_ctx` with a watch on memory, `-b/-ub` batch for long documents (llama.cpp), MTP depth sweeps, and the Strix Halo engines in the library's leaderboard (CIRU 162 / halogen 140 / gufo 115 / osmos 72 tok/s vs llama.cpp-style 73 / Ollama ~92 (tuned, code)).
 5. If something fails: [TROUBLESHOOTING.md](./TROUBLESHOOTING.md).

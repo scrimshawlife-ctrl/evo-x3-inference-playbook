@@ -1,8 +1,8 @@
 # EVO-X3 × Inference Techniques — optimisation playbook
 
-**Prepared 2026-12-20 · v1.7.0** ([CHANGELOG](./CHANGELOG.md)) · [![check](https://github.com/scrimshawlife-ctrl/evo-x3-inference-playbook/actions/workflows/check.yml/badge.svg)](https://github.com/scrimshawlife-ctrl/evo-x3-inference-playbook/actions/workflows/check.yml) Scope: take the [Inference Techniques](https://inference-optimization.lxe.co/) library (lxe, 899 techniques) and apply it to a **GMKtec EVO-X3** (AMD Strix Halo, `gfx1151`).
+**Prepared 2026-12-20 · v1.8.0** ([CHANGELOG](./CHANGELOG.md)) · [![check](https://github.com/scrimshawlife-ctrl/evo-x3-inference-playbook/actions/workflows/check.yml/badge.svg)](https://github.com/scrimshawlife-ctrl/evo-x3-inference-playbook/actions/workflows/check.yml) Scope: take the [Inference Techniques](https://inference-optimization.lxe.co/) library (lxe, 899 techniques) and apply it to a **GMKtec EVO-X3** (AMD Strix Halo, `gfx1151`).
 
-> **Not yet run on the device.** The machine this was prepared on is a 2-vCPU Xeon VM with no GPU, so nothing below was benchmarked here. Every number is either *reported by the library* (cited by technique id + link) or marked as a command to run on the EVO-X3. Treat library numbers as hypotheses to verify, not as results you own.
+> **First hardware verification complete (2026-12-20, Windows 11 + WSL2).** Ollama `0.40.25` pinned to `Vulkan0` (`AMD Radeon 8060S`, `111.6 GiB` visible, `RTX 5060 Ti` untouched for WSL2 ComfyUI `cu132`) measured **60.1 tok/s median decode / 837.8 tok/s prompt** (`TTFT 0.08 s`, `100% GPU`) on `SelfForge-35B-Gen6-Q4_K_M.gguf` (`draft_num_predict=0`, logged in `results.tsv`). All other numbers remain *library-* or *community-reported* unless marked **verified**.
 
 ## Contents
 
@@ -16,7 +16,7 @@
 - [7. Refresh this playbook](#7-refresh-this-playbook)
 - [Troubleshooting](./TROUBLESHOOTING.md) · [Upgrade research](./UPGRADES.md) · [The RTX 5060 Ti eGPU](./EGPU-5060TI.md) · [ComfyUI on the eGPU](./COMFYUI.md) · [Playbook roadmap](./ROADMAP.md) · [Changelog](./CHANGELOG.md)
 
-**Legend:** **verified** = measured on this box and logged in `results.tsv`; **library** = reported by the Inference Techniques library (not re-measured here); **community** = measured by a third party and cited (e.g. the Strix Halo Guide). Nothing here is "verified" yet — the first `scripts/bench_ollama.py` run starts the ledger.
+**Legend:** **verified** = measured on this box and logged in `results.tsv`; **library** = reported by the Inference Techniques library (not re-measured here); **community** = measured by a third party and cited (e.g. the Strix Halo Guide). The first **verified** baseline rows (`Ollama 0.40.25` + `SelfForge-35B-Gen6-Q4_K_M` on Windows 11 Vulkan `GPU1` Radeon 8060S) are now in `results.tsv`.
 
 ## Quick start (this box: SelfForge-35B · Ollama · Vulkan)
 

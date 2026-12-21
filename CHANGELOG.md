@@ -2,6 +2,13 @@
 
 All notable changes to this playbook. Dates are UTC. Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [1.8.0] — 2026-12-20
+
+### Verified on EVO-X3 (Windows 11 + WSL2)
+- Logged the first hardware-verified baseline rows in `results.tsv` (`Ollama 0.40.25` on Windows 11 Vulkan `GPU1` AMD Radeon 8060S, `111.6 GiB` visible, `SelfForge-35B-Gen6-Q4_K_M`, `draft_num_predict=0`, `num_ctx=4096`): **60.1 tok/s median decode** (`59.2–61.3`), **837.8 tok/s median prompt** (`794.2–922.2`), `0.07–0.09 s` TTFT, `100% GPU` while the RTX 5060 Ti stayed untouched (`2,505 MiB / 16,311 MiB`).
+- Documented the **Windows 11 + WSL2 split architecture** in `EGPU-5060TI.md`: Windows Ollama pinned to `GPU1` (8060S Vulkan) + dynamic WSL2 `localhost:11434` bridge, while WSL2 ComfyUI (`PyTorch 2.15.0+cu132`) owns `CUDA_VISIBLE_DEVICES=0` (RTX 5060 Ti).
+- Documented the **Gen-6 MTP finding** in `MODEL-selfforge-35b.md` and `TROUBLESHOOTING.md`: `SelfForge-35B-Gen6-Q4_K_M.gguf` omits the Qwen4 `nextn` MTP tensors (`draft_num_predict > 0` triggers `GGML_ASSERT ... MTP block missing`), and raw GGUF import requires `RENDERER qwen4`, `PARSER qwen4`, and `PARAMETER draft_num_predict 0`.
+
 ## [1.7.0] — 2026-12-20
 
 ### Added

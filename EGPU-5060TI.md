@@ -119,6 +119,7 @@ Treat the **5060 Ti as ComfyUI's card** and the **8060S as the LLM's card**. Con
    ```
 3. **ComfyUI side**: pin its device with `CUDA_VISIBLE_DEVICES=0` (or the GPU UUID from `nvidia-smi -L`). It never sees the AMD iGPU, so it will use the 5060 Ti; `nvidia-smi` shows the VRAM.
 4. **They can run together** — LLM on the 8060S (128 GB unified, 256 GB/s) and ComfyUI on the 5060 Ti (16 GB, 448 GB/s) use separate memory pools; the shared bits are the OCuLink link and the CPU. Just don't use `--mode rpc` while ComfyUI is generating (the script blocks it for you).
+5. **Verified Windows 11 + WSL2 host layout (2026-12-20):** Because WSL2 exposes only the NVIDIA RTX 5060 Ti via `/dev/dxg` (no `/dev/kfd`; WSL2 Vulkan falls back to `llvmpipe`), run **Ollama natively on Windows 11** (`v0.40.25`, `OLLAMA_VULKAN=1`, `OLLAMA_IGPU_ENABLE=1`, `HIP_VISIBLE_DEVICES=-1`, `CUDA_VISIBLE_DEVICES=-1`, `GGML_VK_VISIBLE_DEVICES=1`, `OLLAMA_HOST=0.0.0.0:11434` — on Windows `vulkaninfo --summary`, `GPU0` is the RTX 5060 Ti and `GPU1` is the Radeon 8060S), bridge Windows `:11434` to WSL2 `127.0.0.1:11434` via a lightweight user systemd TCP forwarder, and run **ComfyUI inside WSL2** pinned to `CUDA_VISIBLE_DEVICES=0` (verified PyTorch `2.15.0+cu132`). Disable any WSL2 `ollama.service` so it does not claim port `11434` or the 5060 Ti.
 
 Models and launch settings for ComfyUI itself — and the scanner that cleans up the model sprawl across disks: **[COMFYUI.md](./COMFYUI.md)**.
 
