@@ -27,7 +27,7 @@
 
 **eGPU installed?** You have an **RTX 5060 Ti 16 GB** on the OCuLink port — see **[EGPU-5060TI.md](./EGPU-5060TI.md)** for the dual-GPU path (llama.cpp RPC across 8060S + 5060 Ti) and what Ollama can and cannot do with both.
 
-**The eGPU is reserved for ComfyUI.** Keep Ollama on the 8060S (add `CUDA_VISIBLE_DEVICES=-1` + `GGML_VK_VISIBLE_DEVICES=<iGPU index>`; `bash scripts/ollama-pin-igpu.sh` prints them), and use `scripts/egpu-rpc-up.sh` in `--mode igpu` (default). `--mode rpc` borrows the 5060 Ti only when ComfyUI is not holding it — the script checks `nvidia-smi` and refuses otherwise. Full policy: [EGPU-5060TI.md §3.5](./EGPU-5060TI.md#35-reserving-the-egpu-for-comfyui-recommended-policy-for-this-box). ComfyUI itself (launch, best models for 16 GB, the scanner that tames the model sprawl): **[COMFYUI.md](./COMFYUI.md)**.
+**The eGPU is reserved for ComfyUI.** Keep Ollama on the 8060S (add `CUDA_VISIBLE_DEVICES=-1` + `GGML_VK_VISIBLE_DEVICES=<iGPU index>`; `bash scripts/ollama-pin-igpu.sh` prints them), and use `scripts/egpu-rpc-up.sh` in `--mode igpu` (default). `--mode rpc` borrows the 5060 Ti only when ComfyUI is not holding it — the script checks `nvidia-smi` and refuses otherwise. Full policy: [EGPU-5060TI.md §3.5](./EGPU-5060TI.md#35-reserving-the-egpu-for-comfyui-recommended-policy-for-this-box). ComfyUI itself (launch, best models for 16 GB, the scanner that tames the model sprawl): **[COMFYUI.md](./COMFYUI.md)**. To fetch a missing pick straight into your ComfyUI models root: `python3 scripts/comfyui-models.py --download best --into ~/ComfyUI/models`.
 
 ---
 

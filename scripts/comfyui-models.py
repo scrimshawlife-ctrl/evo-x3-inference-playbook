@@ -19,7 +19,10 @@ import hashlib
 import json
 import os
 import re
+import shutil
+import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -112,6 +115,75 @@ def load_catalog() -> dict:
         return json.loads(CATALOG_PATH.read_text(encoding="utf-8"))
     except OSError:
         return {"models": []}
+
+
+CAT_FOR_KEY = {"diffusion": "diffusion_models", "unet": "diffusion_models",
+               "text_encoder": "text_encoders", "vae": "vae"}
+
+
+def repo_id(url: str | None) -> str | None:
+    """Extract owner/repo from a huggingface.co URL."""
+    if not url:
+        return None
+    m = re.search(r"huggingface\.co/([A-Za-z0-9_.\-]+/[A-Za-z0-9_.\-]+)", url)
+    return m.group(1) if m else None
+
+
+def hf_download(repo: str, dest: Path) -> bool:
+    hf = shutil.which("hf")
+    if not hf:
+        print("  the 'hf' CLI is not installed: pip install -U 'huggingface_hub[cli]'")
+        return False
+    p = subprocess.run([hf, "download", repo, "--local-dir", str(dest)],
+                       capture_output=True, text=True)
+    if p.stderr:
+        print("  " + (p.stderr or "")[-1200:])
+    tail = (p.stdout or "")[-1200:]
+    if tail:
+        print(tail)
+    return p.returncode == 0
+
+
+def place_files(repo_dir: Path, files_spec: dict | None, models_root: Path, entry: dict) -> list[Path]:
+    """Move a downloaded repo's files into the right ComfyUI model folders."""
+    placed: list[Path] = []
+    if files_spec:
+        for key, val in files_spec.items():
+            m = re.match(r"\s*([^\s]+\.(?:safetensors|ckpt|bin|pt|gguf))", val or "")
+            fname = m.group(1) if m else None
+            if not fname:
+                print(f"  skip (no filename in spec): {str(val)[:70]}")
+                continue
+            src = repo_dir / fname
+            if not src.exists():
+                hits = list(Path(repo_dir).rglob(fname))
+                if not hits:
+                    print(f"  missing {fname} in the downloaded repo")
+                    continue
+                src = hits[0]
+            dst_dir = models_root / CAT_FOR_KEY.get(key, "diffusion_models")
+            dst_dir.mkdir(parents=True, exist_ok=True)
+            dst = dst_dir / fname
+            if dst.exists():
+                print(f"  already present: {dst}")
+                continue
+            shutil.move(str(src), str(dst))
+            placed.append(dst)
+        return placed
+    # no per-file list: drop the weights into diffusion_models and say so
+    dstdir = models_root / "diffusion_models"
+    dstdir.mkdir(parents=True, exist_ok=True)
+    for p in sorted(Path(repo_dir).rglob("*")):
+        if p.is_file() and p.suffix.lower() in MODEL_EXTS and p.stat().st_size > 1_000_000:
+            dst = dstdir / p.name
+            if dst.exists():
+                print(f"  skip (exists): {dst}")
+                continue
+            shutil.move(str(p), str(dst))
+            placed.append(dst)
+    print(f"  note: no per-file list for {entry['name']} — weights went to diffusion_models/"
+          f"; move any text encoder/VAE files to text_encoders/ and vae/ if present.")
+    return placed
 
 
 # ----------------------------------------------------------------------------- discovery
@@ -325,6 +397,10 @@ def main(argv=None) -> int:
     ap.add_argument("--vram", type=float, default=16.0, help="GPU VRAM in GB (default 16 = RTX 5060 Ti 16 GB)")
     ap.add_argument("--top", type=int, default=25, help="rows in the biggest-files table (default 25)")
     ap.add_argument("--json", metavar="OUT", help="also write a JSON report to OUT")
+    ap.add_argument("--download", metavar="NAME|best",
+                    help="download a missing catalogue model via the 'hf' CLI (default placement: models/<category>)")
+    ap.add_argument("--into", metavar="DIR",
+                    help="ComfyUI models root for --download (default: first install found)")
     ap.add_argument("--comfyui-dirs", action="store_true", help="only list discovered dirs")
     ap.add_argument("--catalog", default=str(CATALOG_PATH), help="catalogue JSON (default comfyui-models.json)")
     args = ap.parse_args(argv)
@@ -353,7 +429,8 @@ def main(argv=None) -> int:
 
     if not files and not partials:
         print("\nNothing to report. Try:  python3 scripts/comfyui-models.py --scan /path/to/models")
-        return 0
+        if not args.download:
+            return 0
 
     # -- by category
     section("By category")
@@ -457,6 +534,49 @@ def main(argv=None) -> int:
             print(f"  {e['name']:28s} {str(e.get('download_gb', '—')):>6s} GB  {url}")
         print("\n  Put diffusion models in models/diffusion_models (or unet), text encoders in")
         print("  models/text_encoders, VAEs in models/vae, LoRAs in models/loras.")
+
+    # --download: fetch a missing catalogue model into a ComfyUI models root
+    if args.download:
+        models_root = Path(os.path.expanduser(args.into)) if args.into else None
+        if models_root is None:
+            for i in installs:
+                for r in model_roots(i):
+                    models_root = r
+                    break
+                if models_root:
+                    break
+        target = args.download.strip()
+        if target.lower() == "best":
+            cands = [e for e in sorted(catalog.get("models", []), key=lambda x: x.get("rank_16gb", 99))
+                     if e.get("fit_16gb") != "no" and e["family"][0] not in installed_fams]
+            if not cands:
+                print("\nNo missing model with a catalogue repo id found (try --download <name>).")
+                return 0
+            entry = cands[0]
+        else:
+            entry = next((e for e in catalog.get("models", [])
+                          if target.lower() in (e["name"].lower(), e["id"].lower())), None)
+            if not entry:
+                print(f"\nNo catalogue entry matches '{target}'.")
+                return 2
+        repo = entry.get("repo") or repo_id(entry.get("url"))
+        if not repo:
+            print(f"\n{entry['name']} has no Hugging Face repo id in the catalogue — use its page: "
+                  f"{entry.get('url', '')}")
+            return 2
+        print(f"\nDownloading {entry['name']} ({entry.get('download_gb', '—')} GB) from {repo} ...")
+        tmp = Path(tempfile.mkdtemp(prefix="hf-dl-"))
+        if not hf_download(repo, tmp):
+            print(f"\nDownload failed; nothing placed (tmp kept at {tmp})")
+            return 2
+        if models_root is None:
+            print(f"\nDownloaded into {tmp} — no ComfyUI models root found; pass --into /path/to/ComfyUI/models")
+            return 0
+        print(f"\nPlacing into {models_root} ...")
+        for p in place_files(tmp, entry.get("files"), models_root, entry):
+            print("  placed:", p)
+        print(f"\nDone: {entry['name']}. Restart ComfyUI and reload the workflow.")
+        return 0
 
     if args.json:
         out = {

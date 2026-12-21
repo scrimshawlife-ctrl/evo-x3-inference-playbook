@@ -14,7 +14,9 @@
   "models": [
     {
       "id": "ming-image-0.2-design",
-      "family": ["ming-image"],
+      "family": [
+        "ming-image"
+      ],
       "name": "Ming-Image-0.2-Design",
       "vendor": "inclusionAI (Ant Group)",
       "released": "2026-11-25",
@@ -32,11 +34,14 @@
       "why": "Top open-weight quality (Elo 1094, #1 on the AA-Image-T2I v2.1 open-weights board) and MIT — the only top-5 model that allows commercial use.",
       "url": "https://huggingface.co/inclusionAI/Ming-Image-0.2-Design",
       "wiki": "https://comfyui-wiki.com/en/models/ming-image/ming-image-0.2-design",
-      "rank_16gb": 1
+      "rank_16gb": 1,
+      "repo": "inclusionAI/Ming-Image-0.2-Design"
     },
     {
       "id": "flux-3-image-klein",
-      "family": ["flux-3"],
+      "family": [
+        "flux-3"
+      ],
       "name": "FLUX 3 Image Klein",
       "vendor": "Black Forest Labs",
       "released": "2026-10",
@@ -51,11 +56,14 @@
       "speed_16gb": "1024×1024, 16 steps: 6.0 s (INT8) / 7.8 s warm (NVFP4), ComfyUI 0.42.1, upsampler off",
       "why": "The 16 GB daily driver: fastest high-quality text-to-image and instruction editing, 16-step distilled, two versions (Klein distilled / Klein Base for training).",
       "url": "https://huggingface.co/black-forest-labs/flux-3-image-klein",
-      "rank_16gb": 2
+      "rank_16gb": 2,
+      "repo": "black-forest-labs/flux-3-image-klein"
     },
     {
       "id": "qwen-image-2.1",
-      "family": ["qwen-image-2.1"],
+      "family": [
+        "qwen-image-2.1"
+      ],
       "name": "Qwen-Image-2.1",
       "vendor": "Alibaba Qwen",
       "released": "2026-09",
@@ -75,11 +83,14 @@
         "text_encoder": "qwen3vl_8b_int8_convrot.safetensors (9.35 GB) or qwen3vl_8b_w4a8.safetensors (6.31 GB)",
         "vae": "qwen_image_2.1_vae_bf16.safetensors (0.68 GB)"
       },
-      "rank_16gb": 3
+      "rank_16gb": 3,
+      "repo": "Comfy-Org/Qwen-Image-2.1"
     },
     {
       "id": "flux-2-klein-4b",
-      "family": ["flux-2"],
+      "family": [
+        "flux-2"
+      ],
       "name": "FLUX.2 [klein] 4B",
       "vendor": "Black Forest Labs",
       "released": "2026-01",
@@ -98,7 +109,9 @@
     },
     {
       "id": "z-image-turbo",
-      "family": ["z-image"],
+      "family": [
+        "z-image"
+      ],
       "name": "Z-Image-Turbo",
       "vendor": "zai-org (Alibaba)",
       "released": "2025-11",
@@ -117,7 +130,9 @@
     },
     {
       "id": "moss-image",
-      "family": ["moss-image"],
+      "family": [
+        "moss-image"
+      ],
       "name": "MOSS-Image (SFT)",
       "vendor": "—",
       "released": "2026",
@@ -136,7 +151,9 @@
     },
     {
       "id": "fibo-2.0-dev",
-      "family": ["fibo"],
+      "family": [
+        "fibo"
+      ],
       "name": "Fibo 2.0 (Dev)",
       "vendor": "—",
       "released": "2026",
@@ -155,7 +172,9 @@
     },
     {
       "id": "anima",
-      "family": ["anima"],
+      "family": [
+        "anima"
+      ],
       "name": "Anima",
       "vendor": "—",
       "released": "2026",
@@ -174,7 +193,9 @@
     },
     {
       "id": "sdxl-illustrious",
-      "family": ["sdxl"],
+      "family": [
+        "sdxl"
+      ],
       "name": "SDXL checkpoints (Illustrious / Juggernaut XL Ragnarok)",
       "vendor": "community",
       "released": "2023–2026",
@@ -193,7 +214,9 @@
     },
     {
       "id": "sd15",
-      "family": ["sd15"],
+      "family": [
+        "sd15"
+      ],
       "name": "SD 1.5 (e.g. Realistic Vision V6.0)",
       "vendor": "community",
       "released": "2022–2024",
@@ -212,7 +235,9 @@
     },
     {
       "id": "qwen-image-edit-2511",
-      "family": ["qwen-image-edit"],
+      "family": [
+        "qwen-image-edit"
+      ],
       "name": "Qwen-Image-Edit-2511",
       "vendor": "Alibaba Qwen",
       "released": "2025-12",
@@ -231,7 +256,9 @@
     },
     {
       "id": "hunyuanvideo-1.5",
-      "family": ["video"],
+      "family": [
+        "video"
+      ],
       "name": "HunyuanVideo 1.5",
       "vendor": "Tencent",
       "released": "2026",
@@ -250,7 +277,9 @@
     },
     {
       "id": "h3-image",
-      "family": ["h3-image"],
+      "family": [
+        "h3-image"
+      ],
       "name": "H3-Image",
       "vendor": "MiniMax",
       "released": "2026-11",
@@ -269,7 +298,9 @@
     },
     {
       "id": "flux-2-dev",
-      "family": ["flux-2-dev"],
+      "family": [
+        "flux-2-dev"
+      ],
       "name": "FLUX.2 [dev] (32B)",
       "vendor": "Black Forest Labs",
       "released": "2025-11",

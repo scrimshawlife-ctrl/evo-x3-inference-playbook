@@ -9,6 +9,11 @@ All notable changes to this playbook. Dates are UTC. Format loosely follows [Kee
 - Documented the **Windows 11 + WSL2 split architecture** in `EGPU-5060TI.md`: Windows Ollama pinned to `GPU1` (8060S Vulkan) + dynamic WSL2 `localhost:11434` bridge, while WSL2 ComfyUI (`PyTorch 2.15.0+cu132`) owns `CUDA_VISIBLE_DEVICES=0` (RTX 5060 Ti).
 - Documented the **Gen-6 MTP finding** in `MODEL-selfforge-35b.md` and `TROUBLESHOOTING.md`: `SelfForge-35B-Gen6-Q4_K_M.gguf` omits the Qwen4 `nextn` MTP tensors (`draft_num_predict > 0` triggers `GGML_ASSERT ... MTP block missing`), and raw GGUF import requires `RENDERER qwen4`, `PARSER qwen4`, and `PARAMETER draft_num_predict 0`.
 
+### Added
+- `scripts/comfyui-models.py --download NAME|best [--into DIR]` — downloads a missing catalogue model with the `hf` CLI (repo id stored in `comfyui-models.json`) and places it correctly: Qwen-Image-2.1's diffusion/text-encoder/VAE files into `models/{diffusion_models,text_encoders,vae}` per its file list; other models land in `models/diffusion_models/` with a note. `--download best` picks the top 16 GB model you don't have (Ming on this card). Tested with a stubbed `hf` CLI (both paths + exit 2 for unknown names).
+- `repo` fields for Ming-Image-0.2-Design, FLUX 3 Image Klein and Qwen-Image-2.1 in `comfyui-models.json`.
+- `COMFYUI.md` §3.1 usage; README one-liner for downloading the top missing pick.
+
 ## [1.7.0] — 2026-12-20
 
 ### Added

@@ -88,6 +88,17 @@ What the report gives you:
 
 The catalogue (`comfyui-models.json`) is plain JSON: add your own entries or update the numbers when new models land (fields: `family`, `peak_vram_gb`, `download_gb`, `fit_16gb`, `license`, `url`, `rank_16gb`). `scripts/comfyui-models.py` matches families from file names (`FAMILY_PATTERNS`) — edit those regexes if a new naming scheme appears.
 
+### 3.1 Downloading a missing pick (optional)
+
+`--download` pulls a catalogue model with the `hf` CLI and files it into the right ComfyUI folders:
+
+```bash
+python3 scripts/comfyui-models.py --download Qwen-Image-2.1 --comfyui ~/ComfyUI --into ~/ComfyUI/models
+python3 scripts/comfyui-models.py --download best --comfyui ~/ComfyUI --into ~/ComfyUI/models   # top missing 16 GB pick (Ming on this card)
+```
+
+The three Qwen files land in `models/{diffusion_models,text_encoders,vae}` from the catalogue's file list; models without a per-file list land in `models/diffusion_models/` with a note to move any text encoder/VAE. Nothing is deleted. Needs `pip install -U 'huggingface_hub[cli]'` and HF auth for gated repos.
+
 **One shared store, no mess:** put the weights in one folder (e.g. `/mnt/models/{diffusion_models,text_encoders,vae,loras}`) and point every ComfyUI at it in `extra_model_paths.yaml`:
 
 ```yaml
