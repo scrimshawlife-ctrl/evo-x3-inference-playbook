@@ -1,8 +1,13 @@
 # EVO-X3 × Inference Techniques — optimisation playbook
 
-**Prepared 2026-12-20 · v1.8.0** ([CHANGELOG](./CHANGELOG.md)) · [![check](https://github.com/scrimshawlife-ctrl/evo-x3-inference-playbook/actions/workflows/check.yml/badge.svg)](https://github.com/scrimshawlife-ctrl/evo-x3-inference-playbook/actions/workflows/check.yml) Scope: take the [Inference Techniques](https://inference-optimization.lxe.co/) library (lxe, 899 techniques) and apply it to a **GMKtec EVO-X3** (AMD Strix Halo, `gfx1151`).
+**Prepared 2026-12-20 · v1.9.0** ([CHANGELOG](./CHANGELOG.md)) · [![check](https://github.com/scrimshawlife-ctrl/evo-x3-inference-playbook/actions/workflows/check.yml/badge.svg)](https://github.com/scrimshawlife-ctrl/evo-x3-inference-playbook/actions/workflows/check.yml) Scope: take the [Inference Techniques](https://inference-optimization.lxe.co/) library (lxe, 899 techniques) and apply it to a **GMKtec EVO-X3** (AMD Strix Halo, `gfx1151`).
 
-> **First hardware verification complete (2026-12-20, Windows 11 + WSL2).** Ollama `0.40.25` pinned to `Vulkan0` (`AMD Radeon 8060S`, `111.6 GiB` visible, `RTX 5060 Ti` untouched for WSL2 ComfyUI `cu132`) measured **60.1 tok/s median decode / 837.8 tok/s prompt** (`TTFT 0.08 s`, `100% GPU`) on `SelfForge-35B-Gen6-Q4_K_M.gguf` (`draft_num_predict=0`, logged in `results.tsv`). All other numbers remain *library-* or *community-reported* unless marked **verified**.
+> **Hardware-verified on EVO-X3 (2026-12-20, Windows 11 + WSL2).** Ollama `0.40.25` pinned to `Vulkan0` (`AMD Radeon 8060S`, `111.6 GiB` visible, `RTX 5060 Ti` untouched for WSL2 ComfyUI `cu132` + `sageattention 1.0.6`) measured:
+> - **`qwen4:35b-a3b` (MTP `draft=1`):** **68.7 tok/s median / 71.1 tok/s peak decode** (+15.5% over `draft=0` `59.5 tok/s`), `100% GPU`
+> - **`SelfForge-35B-Gen6-Q4_K_M` (`draft=0`, `RENDERER/PARSER qwen4`):** **59.7–60.1 tok/s median decode / 1,036 tok/s prompt** (`TTFT 0.06–0.08 s`), `100% GPU` (Gen-6 GGUF omits MTP tensors)
+> - **`llama-server` `b13559` Vulkan (`ngram-mod`, 32K ctx, 4 slots):** `57.6 tok/s` warm on `SelfForge-35B-Gen6`
+>
+> Full runs are logged in `results.tsv`. All other numbers remain *library-* or *community-reported* unless marked **verified**.
 
 ## Contents
 

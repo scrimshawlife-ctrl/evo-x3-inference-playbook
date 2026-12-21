@@ -167,7 +167,11 @@ python3 scripts/bench_ollama.py --model selfforge-35b --drafts 0,1,2 --runs 3 --
 ```
 
 1. `verify_ollama.sh` must pass: `ollama ps` says **100% GPU**; logs show `Vulkan0` on **Radeon 8060S** — not CPU, not ROCm, not the RTX 5060 Ti.
-2. **Verified on EVO-X3 (2026-12-20, Windows 11 Vulkan `GPU1`, Ollama `0.40.25`, `SelfForge-35B-Gen6-Q4_K_M`, `draft_num_predict=0`):** **60.1 tok/s median decode** (`59.2–61.3 tok/s`), **837.8 tok/s median prompt** (`794.2–922.2 tok/s`), **0.07–0.09 s TTFT**, `100% GPU` (`21 GB` on `Vulkan0` + `13.7 GB` host PLE), while the RTX 5060 Ti stayed untouched (`2,505 MiB / 16,311 MiB`). `draft=1` and `draft=2` failed because Gen-6 GGUF omits the MTP (`nextn`) tensors. Community band for base Qwen4 Q4_K_M *with* MTP on Ollama/Vulkan remains **82–92 tok/s code, 73–78 short, 65–73 prose** (vs ~64/64/64 with drafting off — right next to our verified 60.1 tok/s).
+2. **Verified on EVO-X3 (2026-12-20, Windows 11 Vulkan `GPU1`, Ollama `0.40.25`, `OLLAMA_KEEP_ALIVE=60m`):**
+   - `SelfForge-35B-Gen6-Q4_K_M` (`draft=0`, `RENDERER/PARSER qwen4`): **59.7–60.1 tok/s median decode**, **837.8–1,036.3 tok/s prompt**, **0.06–0.09 s TTFT**, `100% GPU` (`21 GB` on `Vulkan0` + `13.7 GB` host PLE). `draft=1` and `draft=2` fail because Gen-6 GGUF omits the MTP (`nextn`) tensors.
+   - `qwen4:35b-a3b` (official Ollama tag with MTP head): `draft=0` **59.5 tok/s** median (peak 60.0) → **`draft=1` 68.7 tok/s median / 71.1 tok/s peak (+15.5%)** → `draft=2` 57.9 tok/s median (peak 70.1; run 1 of each new draft depth reloads the runner). Created tuned `qwen4-35b-fast` (`num_ctx 32768`, `draft_num_predict 1`).
+   - `llama-server` `b13559` Vulkan (`--spec-type ngram-mod --spec-draft-n-max 16 -c 32768 -b 2048 -ub 2048`): `57.6 tok/s` warm on `SelfForge-35B-Gen6`.
+   - Across all runs, the RTX 5060 Ti stayed untouched (`2,325–2,505 MiB / 16,311 MiB`).
 3. Try Q4_K_M vs Q8_0 (if you raised the GTT) on your own coding tasks: the Gen-6 card says Q8_0 is near-lossless; on 256 GB/s Q4_K_M should be roughly twice as fast — let the benchmark decide.
 4. Only after the Ollama baseline works, look at the "going further" list: bigger `num_ctx` with a watch on memory, `-b/-ub` batch for long documents (llama.cpp), MTP depth sweeps, and the Strix Halo engines in the library's leaderboard (CIRU 162 / halogen 140 / gufo 115 / osmos 72 tok/s vs llama.cpp-style 73 / Ollama ~92 (tuned, code)).
 5. If something fails: [TROUBLESHOOTING.md](./TROUBLESHOOTING.md).

@@ -2,6 +2,14 @@
 
 All notable changes to this playbook. Dates are UTC. Format loosely follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [1.9.0] — 2026-12-20
+
+### Verified on EVO-X3
+- **MTP sweep on `qwen4:35b-a3b` (Ollama `0.40.25`, Windows 11 Vulkan `GPU1` Radeon 8060S):** logged in `results.tsv` — `draft=0` 59.5 tok/s median → **`draft=1` 68.7 tok/s median (71.1 tok/s peak, +15.5%)** → `draft=2` 57.9 tok/s median (70.1 peak). Added `qwen4-35b-fast` (`num_ctx 32768`, `draft_num_predict 1`).
+- **`selfforge-35b` tuned (`RENDERER/PARSER qwen4`, `num_ctx 32768`, `OLLAMA_KEEP_ALIVE=60m`):** verified `59.7 tok/s` median decode, `1,036.3 tok/s` prompt, `TTFT 0.06–0.08 s`, `59m` keep-alive resident in `100% GPU`.
+- **`llama-server` `b13559` (Windows Vulkan + `--spec-type ngram-mod`):** verified `57.6 tok/s` warm on `SelfForge-35B-Gen6` at `32K` ctx (`4` slots) on Radeon 8060S.
+- **ComfyUI (WSL2 RTX 5060 Ti `sm_120`):** verified `sageattention 1.0.6` on `PyTorch 2.15.0+cu132` + `triton 3.9.0` (`--use-sage-attention`), installed `#3 Qwen-Image-2.1 Turbo` (int8 + w4a8 + bf16 VAE).
+
 ## [1.8.0] — 2026-12-20
 
 ### Verified on EVO-X3 (Windows 11 + WSL2)

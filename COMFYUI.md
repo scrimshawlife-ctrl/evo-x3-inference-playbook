@@ -21,6 +21,7 @@ CUDA_VISIBLE_DEVICES=0 python main.py --listen 127.0.0.1 --port 8188
 ```
 
 - `CUDA_VISIBLE_DEVICES=0` (or the GPU UUID from `nvidia-smi -L`) — ComfyUI only ever sees the 5060 Ti; the AMD iGPU is invisible to CUDA.
+- **Verified on EVO-X3 WSL2 (2026-12-20):** `PyTorch 2.15.0+cu132` + `triton 3.9.0` + `sageattention 1.0.6` (`sageattn` FP16 kernel verified on `sm_120`); launch with `--use-sage-attention` and `TRITON_DEFAULT_FP_FUSION=1`. Installed 16 GB set: `#3 Qwen-Image-2.1 Turbo` (`qwen_image_2.1_turbo_int8_convrot` + `qwen3vl_8b_w4a8` + `qwen_image_2.1_vae_bf16`), `#4 FLUX.2 [klein] 4B`, `#9 SDXL`, with 0 duplicates and 0 oversized files.
 - The LLM stack (Ollama on the 8060S, or `scripts/egpu-rpc-up.sh --mode igpu`) can run **at the same time** — separate memory pools, only the OCuLink link and CPU are shared. Don't start `--mode rpc` while ComfyUI holds the GPU (the script checks and refuses).
 - If a big model overflows: try `--lowvram` (more offload, slower) and keep 32 GB+ of system RAM free for the overflow. `--high-ram` keeps the text encoder pinned in RAM instead of re-reading it from disk every run.
 - If ComfyUI says the GPU is busy or OOM: `nvidia-smi` shows what holds the 16 GB.
